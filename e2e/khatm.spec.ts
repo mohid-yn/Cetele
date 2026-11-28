@@ -26,14 +26,34 @@ function khatmSection(page: Page, n: number) {
   });
 }
 
-test("a member starts a khatm from the Khatms tab", async ({ page }) => {
+test("a member starts a khatm from Today, not a tab", async ({ page }) => {
   await signIn(page, CREATOR);
+  // No Khatms tab: they are occasional, so they are not in the bar.
+  await expect(
+    page.getByRole("navigation", { name: "Primary" }).getByRole("link", {
+      name: "Khatms",
+    }),
+  ).toHaveCount(0);
+
+  // Profile lists them; an empty list says so.
   await page.goto("/profile");
-  await page.getByRole("link", { name: "Khatms" }).first().click();
+  await page.getByRole("link", { name: /Shared khatms/ }).click();
   await page.waitForURL("**/khatms");
   await expect(page.getByText("No khatms yet")).toBeVisible();
 
-  await page.getByRole("link", { name: "Start" }).first().click();
+  // The way in to START one is the quiet link at the bottom of Today, which
+  // needs a circle to exist.
+  await page.goto("/groups");
+  await page.click('button:has-text("New group")');
+  await page.fill("#new-group-name", `Khatm Circle ${STAMP}`);
+  await page.click('button:has-text("Create group")');
+  await page.waitForURL("**/group/manage");
+  await page
+    .getByRole("navigation", { name: "Primary" })
+    .getByRole("link", { name: "Today" })
+    .click();
+  await page.waitForURL("**/today");
+  await page.getByRole("link", { name: "Start a shared khatm" }).click();
   await page.waitForURL("**/khatms/new");
   await page.fill("#khatm-title", TITLE);
   await page.fill("#khatm-dedication", "May Allah have mercy on him");
@@ -130,6 +150,17 @@ test("the creator frees a juz and finds the khatm in their tab", async ({
   await page.waitForURL("**/khatms");
   await expect(page.getByText(TITLE)).toBeVisible();
   await expect(page.getByText("Started by you")).toBeVisible();
+
+  // Today surfaces the khatm they started while it is still going.
+  await page
+    .getByRole("navigation", { name: "Primary" })
+    .getByRole("link", { name: "Today" })
+    .click();
+  await page.waitForURL("**/today");
+  const card = page.getByRole("region", { name: "Shared khatm" });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText(TITLE);
+  await expect(card).toContainText("0 of 90 read");
 });
 
 test("a guest starts a khatm with no account and runs it from that browser", async ({

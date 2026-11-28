@@ -315,3 +315,60 @@ export function forgetOnDevice(
   );
   writeOwnerToken(code, null, store);
 }
+
+// ---------------------------------------------------------------------------
+// Today's khatm line (D89). Like the events card, it shows only when there is
+// something to do, and is absent on most days rather than a permanent block.
+// ---------------------------------------------------------------------------
+
+export type MyKhatmRow = {
+  code: string;
+  title: string;
+  closed: boolean;
+  is_owner: boolean;
+  khatm_count: number;
+  juz_read: number;
+  my_unread: number;
+};
+
+export type KhatmNudge =
+  | { kind: "read"; code: string; title: string; unread: number }
+  | {
+      kind: "running";
+      code: string;
+      title: string;
+      read: number;
+      total: number;
+    };
+
+/**
+ * What Today should say, or null. A juz I promised to read comes first: it is
+ * the thing only I can do. Otherwise a khatm I started that is still open and
+ * unfinished, so I can share it again. Rows arrive newest first, and the first
+ * match wins.
+ */
+export function khatmNudge(rows: readonly MyKhatmRow[]): KhatmNudge | null {
+  const toRead = rows.find((r) => r.my_unread > 0);
+  if (toRead) {
+    return {
+      kind: "read",
+      code: toRead.code,
+      title: toRead.title,
+      unread: toRead.my_unread,
+    };
+  }
+  const running = rows.find(
+    (r) =>
+      r.is_owner && !r.closed && r.juz_read < r.khatm_count * JUZ_PER_KHATM,
+  );
+  if (running) {
+    return {
+      kind: "running",
+      code: running.code,
+      title: running.title,
+      read: running.juz_read,
+      total: running.khatm_count * JUZ_PER_KHATM,
+    };
+  }
+  return null;
+}

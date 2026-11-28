@@ -28,6 +28,7 @@ import {
   fmtShortDate,
 } from "@/components/app/day-strip";
 import {
+  BookIcon,
   CheckIcon,
   PlusIcon,
   ChevronRightIcon,
@@ -55,6 +56,7 @@ import {
 } from "@/components/app/peer-reactions";
 import { FreshStartBanner } from "@/components/app/fresh-start";
 import { UpNextCard } from "@/components/app/up-next-card";
+import { KhatmTodayCard } from "@/components/app/khatm-today-card";
 import { WelcomeCard } from "@/components/app/welcome-card";
 
 /**
@@ -874,6 +876,9 @@ export function TodayClient({
           never moves what the thumb is about to tap, and only on today. It
           fetches after paint and renders nothing on most days. */}
           {isToday && <UpNextCard />}
+          {/* Shared khatms (D89): the same rules, and the same silence on most
+            days. A juz you owe, or a khatm you started that is still going. */}
+          {isToday && <KhatmTodayCard />}
         </div>
 
         {/* Your circle today — the accountability glance, now with the one-tap
@@ -948,6 +953,16 @@ export function TodayClient({
             </ul>
           </section>
         )}
+
+        {/* The way to START a shared khatm (D89), since it is not a tab. Quiet
+          and last, so it never competes with the day's dhikr. */}
+        <Link
+          href="/khatms/new"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 self-center rounded-md px-3 text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <BookIcon aria-hidden className="size-4" />
+          Start a shared khatm
+        </Link>
       </div>
 
       {/* Every goal in THIS circle, edited together (D51). Reconciles from each

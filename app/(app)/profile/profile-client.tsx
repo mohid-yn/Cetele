@@ -14,6 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import {
+  BookIcon,
   ChevronRightIcon,
   FlameIcon,
   GridIcon,
@@ -237,6 +238,15 @@ export function ProfileClient({
           />
           {/* The one door that is always there. When an organiser's circle follows
             a roadmap, its Roadmap tab takes the bar's fifth slot from Admin. */}
+          {/* Shared khatms (D89): started and claimed, plus the way to start
+            one. Not a tab, because a khatm is occasional; Today surfaces the
+            ones that need you. Needs no circle. */}
+          <ProfileRow
+            href="/khatms"
+            Icon={BookIcon}
+            title="Shared khatms"
+            detail="Split a khatm by juz and share the link"
+          />
           {/* Camps and halaqahs from the branches your circles are in (D80). */}
           {inAnyCircle && (
             <ProfileRow

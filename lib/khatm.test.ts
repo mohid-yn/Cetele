@@ -6,6 +6,7 @@ import {
   formatDeadline,
   isMine,
   juzCells,
+  khatmNudge,
   khatmTally,
   parseSnapshot,
   pruneTokens,
@@ -218,5 +219,50 @@ describe("device list", () => {
     forgetOnDevice("abcd2345", store);
     assert.deepEqual(readDeviceCodes(store), []);
     assert.equal(readOwnerToken("abcd2345", store), null);
+  });
+});
+
+describe("khatmNudge", () => {
+  const row = (over: Partial<Parameters<typeof khatmNudge>[0][number]>) => ({
+    code: "abcd2345",
+    title: "For Ahmed",
+    closed: false,
+    is_owner: false,
+    khatm_count: 1,
+    juz_read: 0,
+    my_unread: 0,
+    ...over,
+  });
+  it("says nothing when there is nothing to do", () => {
+    assert.equal(khatmNudge([]), null);
+    assert.equal(khatmNudge([row({})]), null);
+  });
+  it("puts a juz I owe first, ahead of a khatm I run", () => {
+    const n = khatmNudge([
+      row({ code: "own00000", is_owner: true }),
+      row({ code: "owe00000", my_unread: 2 }),
+    ]);
+    assert.deepEqual(n, {
+      kind: "read",
+      code: "owe00000",
+      title: "For Ahmed",
+      unread: 2,
+    });
+  });
+  it("shows a khatm I started while it is open and unfinished", () => {
+    assert.deepEqual(
+      khatmNudge([row({ is_owner: true, khatm_count: 2, juz_read: 12 })]),
+      {
+        kind: "running",
+        code: "abcd2345",
+        title: "For Ahmed",
+        read: 12,
+        total: 60,
+      },
+    );
+  });
+  it("drops a khatm I started once it is closed or complete", () => {
+    assert.equal(khatmNudge([row({ is_owner: true, closed: true })]), null);
+    assert.equal(khatmNudge([row({ is_owner: true, juz_read: 30 })]), null);
   });
 });
