@@ -153,6 +153,8 @@ Also open: should later levels genuinely lock (D57)? Does neglecting a newly joi
 
 **Tests and performance**
 
+- `stretch-goal` e2e flaked in CI on 2026-11-28 (run 46128756864): a task added on Manage rendered twice, so `getByText` hit two rows; green on re-run. Not caused by D89 (Manage untouched). Likely the add-task reconcile racing `router.refresh()`.
+
 - `task-links` link pane: after Link, the heading can keep the old count though the row is saved. Timing, not fixed: the dialog relies on `router.refresh()`.
 - A loading skeleton held for 30s once in `task-config-history`. Not reproduced in 12 repeats. Unexplained.
 - `roadmap` e2e picks the first "Roadmap Circle", so it fails on an unreset database.
