@@ -127,6 +127,25 @@ test("someone with no account claims a juz and marks it read", async ({
       name: "Juz 7, held by Zara, read",
     }),
   ).toBeVisible();
+  // ...and can see who is reading without tapping anything.
+  const readers = khatmSection(otherPage, 1).getByRole("listitem").filter({
+    hasText: "Zara",
+  });
+  await expect(readers).toContainText("juz 7");
+
+  // The second guest claims and then gives a juz back from "Your juz".
+  await khatmSection(otherPage, 1)
+    .getByRole("button", { name: "Juz 8, open" })
+    .click();
+  await otherPage.fill("#guest-name", "Musa");
+  await otherPage.getByRole("button", { name: "I’ll read juz 8" }).click();
+  await expect(
+    khatmSection(otherPage, 1).getByRole("button", { name: "Juz 8, yours" }),
+  ).toBeVisible();
+  await otherPage.getByRole("button", { name: "Give back juz 8" }).click();
+  await expect(
+    khatmSection(otherPage, 1).getByRole("button", { name: "Juz 8, open" }),
+  ).toBeVisible();
 
   await other.close();
   await context.close();

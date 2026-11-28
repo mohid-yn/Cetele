@@ -32,6 +32,7 @@ import {
   juzCells,
   khatmTally,
   pruneTokens,
+  readersOf,
   forgetOnDevice,
   readOwnerToken,
   readTokens,
@@ -224,6 +225,24 @@ export function KhatmClient({
                   </span>
                   <Button
                     size="sm"
+                    variant="ghost"
+                    disabled={pending}
+                    aria-label={`Give back juz ${claim.juz}`}
+                    onClick={() =>
+                      act(() =>
+                        releaseJuz(
+                          code,
+                          claim.id,
+                          tokens[claim.id] ?? null,
+                          ownerToken,
+                        ),
+                      )
+                    }
+                  >
+                    Give back
+                  </Button>
+                  <Button
+                    size="sm"
                     variant={claim.read ? "tonal" : "primary"}
                     disabled={pending}
                     leadingIcon={
@@ -412,6 +431,8 @@ function KhatmCard({
                 <button
                   type="button"
                   aria-label={label}
+                  // Hover on a laptop shows who holds it without opening it.
+                  title={label}
                   disabled={state === "open" && closed}
                   onClick={() => onSelect(juz)}
                   className={cn(
@@ -444,8 +465,59 @@ function KhatmCard({
             );
           })}
         </ol>
+        <Readers khatm={khatm} tokens={tokens} />
       </Card>
     </section>
+  );
+}
+
+/**
+ * Who holds which juz, visible without tapping (owner: "other people should be
+ * able to see who claimed a juz"). One chip per person, in grid order.
+ */
+function Readers({
+  khatm,
+  tokens,
+}: {
+  khatm: Khatm;
+  tokens: Record<string, string>;
+}) {
+  const readers = readersOf(khatm, tokens);
+  if (readers.length === 0) return null;
+  return (
+    <div className="mt-4 border-t border-border pt-3">
+      <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
+        Who&rsquo;s reading
+      </h3>
+      <ul className="flex flex-wrap gap-1.5">
+        {readers.map((r) => (
+          <li
+            key={r.name}
+            className={cn(
+              "inline-flex max-w-full items-baseline gap-1.5 rounded-full px-2.5 py-1 text-xs",
+              r.mine
+                ? "bg-primary-container text-on-primary-container"
+                : "bg-muted text-foreground",
+            )}
+          >
+            <span className="truncate font-semibold">
+              {r.name}
+              {r.mine && <span className="font-normal"> (you)</span>}
+            </span>
+            <span className="shrink-0 text-muted-foreground tabular-nums">
+              juz {r.juz.join(", ")}
+            </span>
+            {r.read > 0 && (
+              <span className="inline-flex shrink-0 items-center gap-0.5 text-success tabular-nums">
+                <CheckIcon aria-hidden className="size-3" />
+                <span className="sr-only">read:</span>
+                {r.read === r.juz.length ? "all" : r.read}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

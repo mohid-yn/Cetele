@@ -372,3 +372,34 @@ export function khatmNudge(rows: readonly MyKhatmRow[]): KhatmNudge | null {
   }
   return null;
 }
+
+// ---------------------------------------------------------------------------
+// "Who's reading": a khatm's claims grouped by person, so everyone can see who
+// holds what at a glance instead of tapping each juz. Grouped by the display
+// name, so two people who share a name show as one row; the grid still tells
+// their juz apart.
+// ---------------------------------------------------------------------------
+
+export type Reader = {
+  name: string;
+  juz: number[];
+  read: number;
+  mine: boolean;
+};
+
+export function readersOf(
+  khatm: Khatm,
+  tokens: Record<string, string> = {},
+): Reader[] {
+  const byName = new Map<string, Reader>();
+  for (const c of [...khatm.claims].sort((a, b) => a.juz - b.juz)) {
+    const name = c.name?.trim() || "Someone";
+    const r = byName.get(name) ?? { name, juz: [], read: 0, mine: false };
+    r.juz.push(c.juz);
+    if (c.read) r.read += 1;
+    if (isMine(c, tokens)) r.mine = true;
+    byName.set(name, r);
+  }
+  // In the order of each person's first juz, so the list reads like the grid.
+  return [...byName.values()];
+}

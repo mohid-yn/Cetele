@@ -7,6 +7,7 @@ import {
   isMine,
   juzCells,
   khatmNudge,
+  readersOf,
   khatmTally,
   parseSnapshot,
   pruneTokens,
@@ -25,7 +26,7 @@ import {
 } from "./khatm.ts";
 
 function claim(id: string, juz: number, read = false, mine = false) {
-  return { id, juz, name: "Zara", read, mine };
+  return { id, juz, name: "Zara" as string | null, read, mine };
 }
 
 const snapshot: KhatmSnapshot = {
@@ -264,5 +265,46 @@ describe("khatmNudge", () => {
   it("drops a khatm I started once it is closed or complete", () => {
     assert.equal(khatmNudge([row({ is_owner: true, closed: true })]), null);
     assert.equal(khatmNudge([row({ is_owner: true, juz_read: 30 })]), null);
+  });
+});
+
+describe("readersOf", () => {
+  const k = (claims: ReturnType<typeof claim>[]) => ({
+    id: "k",
+    number: 1,
+    claims,
+  });
+  it("groups a person's juz in juz order, counting reads", () => {
+    const readers = readersOf(
+      k([
+        { ...claim("c", 11), name: "Zara" },
+        { ...claim("a", 1, true), name: "Zara" },
+        { ...claim("b", 2, true), name: "Yusuf" },
+      ]),
+    );
+    assert.deepEqual(readers, [
+      { name: "Zara", juz: [1, 11], read: 1, mine: false },
+      { name: "Yusuf", juz: [2], read: 1, mine: false },
+    ]);
+  });
+  it("marks the viewer's own row, by account or by token", () => {
+    const readers = readersOf(
+      k([
+        { ...claim("a", 1, false, true), name: "Me" },
+        { ...claim("g", 2), name: "Guest" },
+      ]),
+      { g: "tok" },
+    );
+    assert.equal(readers[0].mine, true);
+    assert.equal(readers[1].mine, true);
+  });
+  it("names a nameless claim 'Someone'", () => {
+    assert.equal(
+      readersOf(k([{ ...claim("a", 1), name: null }]))[0].name,
+      "Someone",
+    );
+  });
+  it("is empty for an untouched khatm", () => {
+    assert.deepEqual(readersOf(k([])), []);
   });
 });
