@@ -94,7 +94,7 @@ export default async function KhatmPage({
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[36rem] flex-col gap-6 px-4 pt-6 pb-16">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[36rem] flex-col gap-6 px-4 pt-6 pb-16 lg:max-w-7xl lg:px-8 lg:pt-8">
       <div className="flex items-center justify-between gap-3">
         {/* Back to the list: the in-app tab for a member (/khatm sends them on),
             the public khatm home for a guest. */}

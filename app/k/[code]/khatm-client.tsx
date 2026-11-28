@@ -134,169 +134,186 @@ export function KhatmClient({
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Who it's for */}
-      <header className="flex flex-col gap-2">
-        <p className="text-xs font-semibold text-primary">{KHATM_EYEBROW}</p>
-        <h1 className="font-display text-3xl leading-tight font-bold text-balance text-foreground">
-          {campaign.title}
-        </h1>
-        {campaign.dedication && (
-          <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-            {campaign.dedication}
-          </p>
-        )}
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-          {campaign.created_by_name && (
-            <span>Started by {campaign.created_by_name}</span>
-          )}
-          {campaign.deadline && (
-            <>
-              <span aria-hidden>·</span>
-              <span>Aim to finish by {formatDeadline(campaign.deadline)}</span>
-            </>
-          )}
-          {campaign.closed && (
-            <Badge variant="neutral" className="gap-1">
-              <LockIcon aria-hidden className="size-3" /> Closed
-            </Badge>
-          )}
-        </p>
-      </header>
-
-      {/* Where it stands */}
-      <Card padding="md" className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="text-sm text-foreground">
-            <span className="font-display text-2xl font-bold tabular-nums">
-              {tally.read}
-            </span>{" "}
-            <span className="text-muted-foreground">
-              of {tally.total} juz read
-            </span>
-          </p>
-          <ShareButton title={campaign.title} />
-        </div>
-        <ProgressBar
-          value={tally.read}
-          max={tally.total}
-          tone={tally.read === tally.total ? "success" : "primary"}
-        />
-        <p className="text-xs text-muted-foreground tabular-nums">
-          {tally.total - tally.claimed} open · {tally.claimed} claimed
-          {snapshot.khatms.length > 1 &&
-            ` · ${complete} of ${snapshot.khatms.length} khatms complete`}
-        </p>
-      </Card>
-
-      {error && !selected && <InlineAlert>{error}</InlineAlert>}
-
-      {/* What I promised to read */}
-      {mine.length > 0 && (
-        <section aria-labelledby="mine-heading">
-          <h2
-            id="mine-heading"
-            className="mb-2 text-sm font-semibold text-foreground"
-          >
-            Your juz
-          </h2>
-          <Card className="divide-y divide-border overflow-hidden">
-            {mine.map(({ khatm, claim }) => (
-              <div
-                key={claim.id}
-                className="flex min-h-14 items-center gap-3 px-4 py-2"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-foreground">
-                    Juz {claim.juz}
-                  </span>
-                  {snapshot.khatms.length > 1 && (
-                    <span className="block text-xs text-muted-foreground">
-                      Khatm {khatm.number}
-                    </span>
-                  )}
-                </span>
-                <Button
-                  size="sm"
-                  variant={claim.read ? "tonal" : "primary"}
-                  disabled={pending}
-                  leadingIcon={
-                    claim.read ? (
-                      <CheckIcon aria-hidden className="size-4" />
-                    ) : undefined
-                  }
-                  aria-pressed={claim.read}
-                  onClick={() =>
-                    act(() =>
-                      setJuzRead(
-                        code,
-                        claim.id,
-                        !claim.read,
-                        tokens[claim.id] ?? null,
-                      ),
-                    )
-                  }
-                >
-                  {claim.read ? "Read" : "Mark read"}
-                </Button>
-              </div>
-            ))}
-          </Card>
-          {!snapshot.signed_in && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Your juz are remembered on this device only. To keep them across
-              devices,{" "}
-              <Link
-                href={`/?next=${encodeURIComponent(`/k/${code}`)}`}
-                className="font-medium text-primary underline underline-offset-2"
-              >
-                sign in to Cetele
-              </Link>{" "}
-              before you claim.
+    // Phone: one column in reading order (details, the juz, then Manage).
+    // Laptop and up: details and Manage on the left, the juz filling the right,
+    // so a wide screen is used instead of a narrow strip down the middle.
+    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10 lg:gap-y-6 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+      <div className="flex flex-col gap-6 lg:col-start-1 lg:row-start-1">
+        {/* Who it's for */}
+        <header className="flex flex-col gap-2">
+          <p className="text-xs font-semibold text-primary">{KHATM_EYEBROW}</p>
+          <h1 className="font-display text-3xl leading-tight font-bold text-balance text-foreground lg:text-4xl">
+            {campaign.title}
+          </h1>
+          {campaign.dedication && (
+            <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
+              {campaign.dedication}
             </p>
           )}
-        </section>
-      )}
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            {campaign.created_by_name && (
+              <span>Started by {campaign.created_by_name}</span>
+            )}
+            {campaign.deadline && (
+              <>
+                <span aria-hidden>·</span>
+                <span>
+                  Aim to finish by {formatDeadline(campaign.deadline)}
+                </span>
+              </>
+            )}
+            {campaign.closed && (
+              <Badge variant="neutral" className="gap-1">
+                <LockIcon aria-hidden className="size-3" /> Closed
+              </Badge>
+            )}
+          </p>
+        </header>
 
-      {/* The khatms */}
-      {snapshot.khatms.map((k) => (
-        <KhatmCard
-          key={k.id}
-          khatm={k}
-          showNumber={snapshot.khatms.length > 1}
-          closed={campaign.closed}
-          tokens={tokens}
-          onSelect={(juz) => {
-            setError(null);
-            setSelected({ khatm: k, juz });
-          }}
-        />
-      ))}
+        {/* Where it stands */}
+        <Card padding="md" className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-sm text-foreground">
+              <span className="font-display text-2xl font-bold tabular-nums">
+                {tally.read}
+              </span>{" "}
+              <span className="text-muted-foreground">
+                of {tally.total} juz read
+              </span>
+            </p>
+            <ShareButton title={campaign.title} />
+          </div>
+          <ProgressBar
+            value={tally.read}
+            max={tally.total}
+            tone={tally.read === tally.total ? "success" : "primary"}
+          />
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {tally.total - tally.claimed} open · {tally.claimed} claimed
+            {snapshot.khatms.length > 1 &&
+              ` · ${complete} of ${snapshot.khatms.length} khatms complete`}
+          </p>
+        </Card>
 
-      <Legend />
+        {error && !selected && <InlineAlert>{error}</InlineAlert>}
 
-      {isOwner && (
-        <OwnerTools
-          code={code}
-          ownerToken={ownerToken}
-          snapshot={snapshot}
-          pending={pending}
-          act={act}
-          onError={setError}
-        />
-      )}
+        {/* What I promised to read */}
+        {mine.length > 0 && (
+          <section aria-labelledby="mine-heading">
+            <h2
+              id="mine-heading"
+              className="mb-2 text-sm font-semibold text-foreground"
+            >
+              Your juz
+            </h2>
+            <Card className="divide-y divide-border overflow-hidden">
+              {mine.map(({ khatm, claim }) => (
+                <div
+                  key={claim.id}
+                  className="flex min-h-14 items-center gap-3 px-4 py-2"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-foreground">
+                      Juz {claim.juz}
+                    </span>
+                    {snapshot.khatms.length > 1 && (
+                      <span className="block text-xs text-muted-foreground">
+                        Khatm {khatm.number}
+                      </span>
+                    )}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant={claim.read ? "tonal" : "primary"}
+                    disabled={pending}
+                    leadingIcon={
+                      claim.read ? (
+                        <CheckIcon aria-hidden className="size-4" />
+                      ) : undefined
+                    }
+                    aria-pressed={claim.read}
+                    onClick={() =>
+                      act(() =>
+                        setJuzRead(
+                          code,
+                          claim.id,
+                          !claim.read,
+                          tokens[claim.id] ?? null,
+                        ),
+                      )
+                    }
+                  >
+                    {claim.read ? "Read" : "Mark read"}
+                  </Button>
+                </div>
+              ))}
+            </Card>
+            {!snapshot.signed_in && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Your juz are remembered on this device only. To keep them across
+                devices,{" "}
+                <Link
+                  href={`/?next=${encodeURIComponent(`/k/${code}`)}`}
+                  className="font-medium text-primary underline underline-offset-2"
+                >
+                  sign in to Cetele
+                </Link>{" "}
+                before you claim.
+              </p>
+            )}
+          </section>
+        )}
+      </div>
 
-      {!snapshot.signed_in && (
-        <p className="text-center text-xs text-muted-foreground">
-          Made with Cetele, a group dhikr tracker.{" "}
-          <Link
-            href={`/?next=${encodeURIComponent(`/k/${code}`)}`}
-            className="font-medium text-primary underline underline-offset-2"
-          >
-            Sign in
-          </Link>
-        </p>
-      )}
+      {/* The khatms. Side by side once there is room for two. */}
+      <div className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <Legend />
+        <div
+          className={cn(
+            "grid gap-6",
+            snapshot.khatms.length > 1 && "2xl:grid-cols-2",
+          )}
+        >
+          {snapshot.khatms.map((k) => (
+            <KhatmCard
+              key={k.id}
+              khatm={k}
+              showNumber={snapshot.khatms.length > 1}
+              closed={campaign.closed}
+              tokens={tokens}
+              onSelect={(juz) => {
+                setError(null);
+                setSelected({ khatm: k, juz });
+              }}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-6 lg:col-start-1 lg:row-start-2">
+        {isOwner && (
+          <OwnerTools
+            code={code}
+            ownerToken={ownerToken}
+            snapshot={snapshot}
+            pending={pending}
+            act={act}
+            onError={setError}
+          />
+        )}
+
+        {!snapshot.signed_in && (
+          <p className="text-center text-xs text-muted-foreground">
+            Made with Cetele, a group dhikr tracker.{" "}
+            <Link
+              href={`/?next=${encodeURIComponent(`/k/${code}`)}`}
+              className="font-medium text-primary underline underline-offset-2"
+            >
+              Sign in
+            </Link>
+          </p>
+        )}
+      </div>
 
       <JuzDialog
         selected={selected}
@@ -373,8 +390,11 @@ function KhatmCard({
           </span>
         )}
       </div>
-      <Card padding="compact">
-        <ol className="grid grid-cols-6 gap-1.5">
+      {/* The card's OWN width picks the grid: 10 across (three rows, like a
+          mushaf's thirds) when it is wide, 6 across on a phone. A viewport
+          breakpoint would get this wrong when two khatms share a row. */}
+      <Card padding="compact" className="@container">
+        <ol className="grid grid-cols-6 gap-1.5 @md:grid-cols-10 @md:gap-2">
           {juzCells(khatm).map(({ juz, claim }) => {
             const own = claim ? isMine(claim, tokens) : false;
             const state = !claim
@@ -437,7 +457,7 @@ function Legend() {
     { label: "Read", swatch: "bg-primary" },
   ];
   return (
-    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground lg:justify-start">
       {items.map((i) => (
         <li key={i.label} className="flex items-center gap-1.5">
           <span aria-hidden className={cn("size-3.5 rounded", i.swatch)} />

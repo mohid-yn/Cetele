@@ -19,6 +19,8 @@ const GUEST_TITLE = `For Grandad ${STAMP}`;
 test.describe.configure({ mode: "serial" });
 
 let link = "";
+/** The creator's circle Today, by URL: a fresh session has no circle selected. */
+let circleToday = "";
 
 function khatmSection(page: Page, n: number) {
   return page.locator("section", {
@@ -48,6 +50,10 @@ test("a member starts a khatm from Today, not a tab", async ({ page }) => {
   await page.fill("#new-group-name", `Khatm Circle ${STAMP}`);
   await page.click('button:has-text("Create group")');
   await page.waitForURL("**/group/manage");
+  circleToday = new URL(page.url()).pathname.replace(
+    /\/group\/manage$/,
+    "/today",
+  );
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("link", { name: "Today" })
@@ -151,12 +157,10 @@ test("the creator frees a juz and finds the khatm in their tab", async ({
   await expect(page.getByText(TITLE)).toBeVisible();
   await expect(page.getByText("Started by you")).toBeVisible();
 
-  // Today surfaces the khatm they started while it is still going.
-  await page
-    .getByRole("navigation", { name: "Primary" })
-    .getByRole("link", { name: "Today" })
-    .click();
-  await page.waitForURL("**/today");
+  // Today surfaces the khatm they started while it is still going. Opened by
+  // URL: this is a fresh session, so no circle is selected yet and the Today
+  // tab rightly leads to the circle picker.
+  await page.goto(circleToday);
   const card = page.getByRole("region", { name: "Shared khatm" });
   await expect(card).toBeVisible();
   await expect(card).toContainText(TITLE);

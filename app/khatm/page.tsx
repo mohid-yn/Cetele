@@ -6,6 +6,7 @@ import { WebAppLogo } from "@/components/ui/logo";
 import { PlusIcon } from "@/components/app/icons";
 import { KhatmList } from "@/components/app/khatm-list";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Shared khatms · Cetele",
@@ -23,7 +24,7 @@ export default async function PublicKhatmHome() {
   if (claims?.claims?.sub) redirect("/khatms");
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[36rem] flex-col gap-6 px-4 pt-6 pb-16">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[36rem] flex-col gap-6 px-4 pt-6 pb-16 lg:max-w-3xl lg:gap-8 lg:px-8 lg:pt-8">
       <div className="flex items-center justify-between gap-3">
         <Link
           href="/"
@@ -40,19 +41,24 @@ export default async function PublicKhatmHome() {
         </Link>
       </div>
 
-      <header className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl leading-tight font-bold text-foreground">
-          Shared khatms
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Split a khatm by juz and send the link round. Everyone picks a juz and
-          marks it read. Nobody needs an account.
-        </p>
-      </header>
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
+        <header className="flex flex-col gap-2">
+          <h1 className="font-display text-3xl leading-tight font-bold text-foreground lg:text-4xl">
+            Shared khatms
+          </h1>
+          <p className="max-w-[34rem] text-sm text-muted-foreground lg:text-base">
+            Split a khatm by juz and send the link round. Everyone picks a juz
+            and marks it read. Nobody needs an account.
+          </p>
+        </header>
 
-      <Link href="/khatm/new" className={buttonVariants({ variant: "accent" })}>
-        <PlusIcon aria-hidden className="size-5" /> Start a khatm
-      </Link>
+        <Link
+          href="/khatm/new"
+          className={cn(buttonVariants({ variant: "accent" }), "lg:shrink-0")}
+        >
+          <PlusIcon aria-hidden className="size-5" /> Start a khatm
+        </Link>
+      </div>
 
       <KhatmList account={null} startHref="/khatm/new" />
     </main>
