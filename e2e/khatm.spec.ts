@@ -1,0 +1,192 @@
+import { test, expect, type Page } from "@playwright/test";
+import { signIn } from "./helpers";
+
+/**
+ * Shared khatms (D89, migration 0048).
+ *
+ * The flows that carry the feature: a member starts a khatm from the Khatms
+ * tab, someone with NO account opens the link, claims a juz under a nickname
+ * and marks it read, and the creator frees a juz. Then a guest STARTS one with
+ * no account, runs it from the same browser, and finds it on the khatm home.
+ * Guest halves run in fresh browser contexts, so there is no session at all,
+ * which is how a WhatsApp link arrives.
+ */
+const STAMP = Date.now();
+const CREATOR = `e2e-khatm-${STAMP}@example.com`;
+const TITLE = `For Ahmed ${STAMP}`;
+const GUEST_TITLE = `For Grandad ${STAMP}`;
+
+test.describe.configure({ mode: "serial" });
+
+let link = "";
+
+function khatmSection(page: Page, n: number) {
+  return page.locator("section", {
+    has: page.getByRole("heading", { name: `Khatm ${n}` }),
+  });
+}
+
+test("a member starts a khatm from the Khatms tab", async ({ page }) => {
+  await signIn(page, CREATOR);
+  await page.goto("/profile");
+  await page.getByRole("link", { name: "Khatms" }).first().click();
+  await page.waitForURL("**/khatms");
+  await expect(page.getByText("No khatms yet")).toBeVisible();
+
+  await page.getByRole("link", { name: "Start" }).first().click();
+  await page.waitForURL("**/khatms/new");
+  await page.fill("#khatm-title", TITLE);
+  await page.fill("#khatm-dedication", "May Allah have mercy on him");
+  // A member starts as themselves: no nickname field.
+  await expect(page.locator("#khatm-creator-name")).toHaveCount(0);
+  await page.getByRole("button", { name: "One more khatm" }).click();
+  await expect(page.getByText("60 juz to share")).toBeVisible();
+  await page.getByRole("button", { name: "Create and get the link" }).click();
+
+  await page.waitForURL(/\/k\/[a-z0-9]{8}$/);
+  link = new URL(page.url()).pathname;
+
+  await expect(page.getByRole("heading", { name: TITLE })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Khatm 2" })).toBeVisible();
+  await expect(page.getByText("0 of 60 juz read")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Manage" })).toBeVisible();
+});
+
+test("someone with no account claims a juz and marks it read", async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(link);
+
+  // No sign-in wall, and no creator controls for a stranger.
+  await expect(page.getByRole("heading", { name: TITLE })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Manage" })).toHaveCount(0);
+
+  const khatm1 = khatmSection(page, 1);
+  await khatm1.getByRole("button", { name: "Juz 7, open" }).click();
+  await page.fill("#guest-name", "Zara");
+  await page.getByRole("button", { name: "I’ll read juz 7" }).click();
+
+  await expect(
+    khatm1.getByRole("button", { name: "Juz 7, yours" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your juz" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Mark read" }).click();
+  await expect(
+    khatm1.getByRole("button", { name: "Juz 7, yours, read" }),
+  ).toBeVisible();
+  await expect(page.getByText("1 of 60 juz read")).toBeVisible();
+
+  // The token is kept on this browser, so a reload still knows it's theirs.
+  await page.reload();
+  await expect(
+    khatm1.getByRole("button", { name: "Juz 7, yours, read" }),
+  ).toBeVisible();
+
+  // And the khatm home lists it under this device.
+  await page.goto("/khatm");
+  await expect(
+    page.getByRole("heading", { name: "On this device" }),
+  ).toBeVisible();
+  await expect(page.getByText(TITLE)).toBeVisible();
+
+  // A second guest (a fresh browser) sees the juz as someone else's.
+  const other = await browser.newContext();
+  const otherPage = await other.newPage();
+  await otherPage.goto(link);
+  await expect(
+    khatmSection(otherPage, 1).getByRole("button", {
+      name: "Juz 7, held by Zara, read",
+    }),
+  ).toBeVisible();
+
+  await other.close();
+  await context.close();
+});
+
+test("the creator frees a juz and finds the khatm in their tab", async ({
+  page,
+}) => {
+  await signIn(page, CREATOR);
+  await page.goto(link);
+
+  const khatm1 = khatmSection(page, 1);
+  await khatm1
+    .getByRole("button", { name: "Juz 7, held by Zara, read" })
+    .click();
+  await page.getByRole("button", { name: "Free this juz" }).click();
+  await page.getByRole("button", { name: "Free it" }).click();
+  await expect(
+    khatm1.getByRole("button", { name: "Juz 7, open" }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Add a khatm" }).click();
+  await expect(page.getByRole("heading", { name: "Khatm 3" })).toBeVisible();
+
+  // The back link lands a member in the app, not on the public page.
+  await page.getByRole("link", { name: "Khatms" }).first().click();
+  await page.waitForURL("**/khatms");
+  await expect(page.getByText(TITLE)).toBeVisible();
+  await expect(page.getByText("Started by you")).toBeVisible();
+});
+
+test("a guest starts a khatm with no account and runs it from that browser", async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto("/khatm");
+  await expect(page.getByText("No khatms yet")).toBeVisible();
+
+  await page.getByRole("link", { name: "Start a khatm" }).first().click();
+  await page.waitForURL("**/khatm/new");
+  await page.fill("#khatm-title", GUEST_TITLE);
+  await page.fill("#khatm-creator-name", "Yusuf");
+  await page.getByRole("button", { name: "Create and get the link" }).click();
+
+  await page.waitForURL(/\/k\/[a-z0-9]{8}$/);
+  const guestLink = new URL(page.url()).pathname;
+  await expect(page.getByRole("heading", { name: GUEST_TITLE })).toBeVisible();
+  await expect(page.getByText("Started by Yusuf")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Manage" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Add a khatm" }).click();
+  await expect(page.getByRole("heading", { name: "Khatm 2" })).toBeVisible();
+
+  // Another browser has no owner token, so it cannot manage it.
+  const other = await browser.newContext();
+  const otherPage = await other.newPage();
+  await otherPage.goto(guestLink);
+  await expect(
+    otherPage.getByRole("heading", { name: GUEST_TITLE }),
+  ).toBeVisible();
+  await expect(otherPage.getByRole("heading", { name: "Manage" })).toHaveCount(
+    0,
+  );
+  await other.close();
+
+  // The creator's browser finds it on the khatm home, then deletes it.
+  await page.goto("/khatm");
+  await expect(page.getByText(GUEST_TITLE)).toBeVisible();
+  await page.getByText(GUEST_TITLE).click();
+  await page.waitForURL(`**${guestLink}`);
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete" })
+    .click();
+  await page.waitForURL("**/khatm");
+  await expect(page.getByText(GUEST_TITLE)).toHaveCount(0);
+
+  await context.close();
+});
+
+test("an unknown code says so instead of erroring", async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto("/k/zzzzzzzz");
+  await expect(page.getByText("This khatm link isn’t valid")).toBeVisible();
+  await context.close();
+});

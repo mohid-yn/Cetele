@@ -70,13 +70,17 @@ export function BottomNav({
           // with room to spare — measured, not assumed. The count is driven off
           // `items.length` rather than a second boolean so the grid can never
           // disagree with what is actually rendered.
-          items.length === 5
-            ? "grid-cols-5"
-            : items.length === 4
-              ? "grid-cols-4"
-              : items.length === 3
-                ? "grid-cols-3"
-                : "grid-cols-2",
+          // Six (Khatms plus Roadmap or Admin, D89) is ~62px a tab, which
+          // still clears the 44px target; labels are checked at 390px.
+          items.length === 6
+            ? "grid-cols-6"
+            : items.length === 5
+              ? "grid-cols-5"
+              : items.length === 4
+                ? "grid-cols-4"
+                : items.length === 3
+                  ? "grid-cols-3"
+                  : "grid-cols-2",
         )}
       >
         {items.map((item) => {

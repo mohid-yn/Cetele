@@ -1,5 +1,6 @@
 import {
   ArrowLeftIcon,
+  BookIcon,
   BranchesIcon,
   CalendarIcon,
   FlagIcon,
@@ -13,9 +14,9 @@ import { groupHref, groupSubPath, type GroupSubPath } from "@/lib/group-href";
 
 /**
  * Primary navigation, shared by the mobile bottom bar and the desktop sidebar.
- * Four destinations, each with a single job: Today (personal), Group
+ * Five destinations, each with a single job: Today (personal), Group
  * (collective — folds in standings and the member's own progress), Events
- * (camps and halaqahs, D83), Profile (you).
+ * (camps and halaqahs, D83), Khatms (shared khatms, D89), Profile (you).
  * `label` and `shortLabel` are kept identical so the tab name never changes
  * between mobile and desktop.
  *
@@ -58,6 +59,9 @@ export const NAV_ITEMS: readonly (ScopedItem | FlatItem)[] = [
     shortLabel: "Events",
     Icon: CalendarIcon,
   },
+  // Shared khatms (D89). Flat: the member's own list, not a circle's. A guest
+  // reaches the same thing at the public /khatm.
+  { href: "/khatms", label: "Khatms", shortLabel: "Khatms", Icon: BookIcon },
   { href: "/profile", label: "Profile", shortLabel: "Profile", Icon: UserIcon },
 ] as const;
 
@@ -182,6 +186,9 @@ export function isGroupPicker(pathname: string): boolean {
  */
 export const NO_GROUP_NAV_ITEMS: readonly FlatItem[] = [
   { href: "/groups", label: "Groups", shortLabel: "Groups", Icon: GridIcon },
+  // Shared khatms (D89). Flat: the member's own list, not a circle's. A guest
+  // reaches the same thing at the public /khatm.
+  { href: "/khatms", label: "Khatms", shortLabel: "Khatms", Icon: BookIcon },
   { href: "/profile", label: "Profile", shortLabel: "Profile", Icon: UserIcon },
 ] as const;
 
@@ -206,7 +213,8 @@ export function noGroupNavItems(
     ...(hasGroups ? [EVENTS_NAV_ITEM] : []),
     ...(hasRoadmap ? [ROADMAP_NAV_ITEM] : []),
     ...((isOrganiser || runsBranch) && !hasGroups ? [ADMIN_NAV_ITEM] : []),
-    NO_GROUP_NAV_ITEMS.at(-1)!,
+    // Khatms need no circle (D89).
+    ...NO_GROUP_NAV_ITEMS.slice(1),
   ];
 }
 

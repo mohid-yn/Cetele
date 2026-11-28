@@ -15,6 +15,12 @@ const PUBLIC_PATHS = [
   // An MCP client has no cookie session. A redirect to the login page would hide
   // the 401 that starts its sign-in, so the route answers for itself.
   "/api/mcp",
+  // Shared khatm links (D89) go round WhatsApp to people with no account. A guest
+  // claims a juz with a name, so the page must open without a sign-in wall.
+  "/k",
+  // The khatm home and start form, for people with no account (D89). A member
+  // is sent on to the in-app /khatms by the pages themselves.
+  "/khatm",
 ];
 
 function isPublic(pathname: string) {

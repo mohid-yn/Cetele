@@ -1,0 +1,773 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  Dialog,
+  Field,
+  Input,
+  ProgressBar,
+} from "@/components/ui";
+import {
+  CheckIcon,
+  LinkIcon,
+  LockIcon,
+  PlusIcon,
+} from "@/components/app/icons";
+import { InlineAlert } from "@/components/app/inline-alert";
+import {
+  KHATM_EYEBROW,
+  GUEST_NAME_KEY,
+  JUZ_PER_KHATM,
+  browserStorage,
+  campaignTally,
+  completedKhatms,
+  formatDeadline,
+  isMine,
+  juzCells,
+  khatmTally,
+  pruneTokens,
+  forgetOnDevice,
+  readOwnerToken,
+  readTokens,
+  rememberOnDevice,
+  writeTokens,
+  type Khatm,
+  type KhatmClaim,
+  type KhatmSnapshot,
+} from "@/lib/khatm";
+import { cn } from "@/lib/utils";
+import {
+  addKhatm,
+  claimJuz,
+  deleteCampaign,
+  releaseJuz,
+  removeKhatm,
+  setCampaignClosed,
+  setJuzRead,
+} from "./actions";
+
+type Selected = { khatm: Khatm; juz: number };
+
+/**
+ * The khatm page itself (D89). State is the snapshot the server last returned;
+ * every action hands back a fresh one, which replaces it whole.
+ */
+export function KhatmClient({
+  code,
+  initial,
+}: {
+  code: string;
+  initial: KhatmSnapshot;
+}) {
+  const [snapshot, setSnapshot] = React.useState(initial);
+  const [tokens, setTokens] = React.useState<Record<string, string>>({});
+  const [selected, setSelected] = React.useState<Selected | null>(null);
+  const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [ownerToken, setOwnerToken] = React.useState<string | null>(null);
+  const { campaign } = snapshot;
+  // A member runs their khatm by account; a guest creator by the token this
+  // browser was handed when they started it.
+  const isOwner = campaign.is_owner || ownerToken !== null;
+
+  // Guest tokens live in this browser only, so they are read after mount: the
+  // server render cannot know them, and reading during render would mismatch.
+  React.useEffect(() => {
+    const stored = readTokens(campaign.id);
+    const live = pruneTokens(stored, initial);
+    if (Object.keys(live).length !== Object.keys(stored).length) {
+      writeTokens(campaign.id, live);
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only storage, read once after hydration
+    setTokens(live);
+    setOwnerToken(readOwnerToken(code));
+  }, [campaign.id, code, initial]);
+
+  const apply = React.useCallback(
+    (next: KhatmSnapshot | null, extraTokens?: Record<string, string>) => {
+      if (!next) return;
+      setSnapshot(next);
+      setTokens((prev) => {
+        const merged = pruneTokens({ ...prev, ...extraTokens }, next);
+        writeTokens(next.campaign.id, merged);
+        return merged;
+      });
+    },
+    [],
+  );
+
+  /** Run one write. Returns whether it succeeded. */
+  const act = async (
+    fn: () => Promise<{ error: string | null; snapshot: KhatmSnapshot | null }>,
+    extra?: (res: Awaited<ReturnType<typeof fn>>) => Record<string, string>,
+  ) => {
+    setPending(true);
+    setError(null);
+    try {
+      const res = await fn();
+      apply(res.snapshot, res.error ? undefined : extra?.(res));
+      if (res.error) {
+        setError(res.error);
+        return false;
+      }
+      return true;
+    } catch {
+      setError("Something went wrong. Check your connection and try again.");
+      return false;
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const tally = campaignTally(snapshot);
+  const complete = completedKhatms(snapshot);
+  const mine = snapshot.khatms.flatMap((k) =>
+    k.claims
+      .filter((c) => isMine(c, tokens))
+      .map((c) => ({ khatm: k, claim: c })),
+  );
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Who it's for */}
+      <header className="flex flex-col gap-2">
+        <p className="text-xs font-semibold text-primary">{KHATM_EYEBROW}</p>
+        <h1 className="font-display text-3xl leading-tight font-bold text-balance text-foreground">
+          {campaign.title}
+        </h1>
+        {campaign.dedication && (
+          <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
+            {campaign.dedication}
+          </p>
+        )}
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          {campaign.created_by_name && (
+            <span>Started by {campaign.created_by_name}</span>
+          )}
+          {campaign.deadline && (
+            <>
+              <span aria-hidden>·</span>
+              <span>Aim to finish by {formatDeadline(campaign.deadline)}</span>
+            </>
+          )}
+          {campaign.closed && (
+            <Badge variant="neutral" className="gap-1">
+              <LockIcon aria-hidden className="size-3" /> Closed
+            </Badge>
+          )}
+        </p>
+      </header>
+
+      {/* Where it stands */}
+      <Card padding="md" className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-sm text-foreground">
+            <span className="font-display text-2xl font-bold tabular-nums">
+              {tally.read}
+            </span>{" "}
+            <span className="text-muted-foreground">
+              of {tally.total} juz read
+            </span>
+          </p>
+          <ShareButton title={campaign.title} />
+        </div>
+        <ProgressBar
+          value={tally.read}
+          max={tally.total}
+          tone={tally.read === tally.total ? "success" : "primary"}
+        />
+        <p className="text-xs text-muted-foreground tabular-nums">
+          {tally.total - tally.claimed} open · {tally.claimed} claimed
+          {snapshot.khatms.length > 1 &&
+            ` · ${complete} of ${snapshot.khatms.length} khatms complete`}
+        </p>
+      </Card>
+
+      {error && !selected && <InlineAlert>{error}</InlineAlert>}
+
+      {/* What I promised to read */}
+      {mine.length > 0 && (
+        <section aria-labelledby="mine-heading">
+          <h2
+            id="mine-heading"
+            className="mb-2 text-sm font-semibold text-foreground"
+          >
+            Your juz
+          </h2>
+          <Card className="divide-y divide-border overflow-hidden">
+            {mine.map(({ khatm, claim }) => (
+              <div
+                key={claim.id}
+                className="flex min-h-14 items-center gap-3 px-4 py-2"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-foreground">
+                    Juz {claim.juz}
+                  </span>
+                  {snapshot.khatms.length > 1 && (
+                    <span className="block text-xs text-muted-foreground">
+                      Khatm {khatm.number}
+                    </span>
+                  )}
+                </span>
+                <Button
+                  size="sm"
+                  variant={claim.read ? "tonal" : "primary"}
+                  disabled={pending}
+                  leadingIcon={
+                    claim.read ? (
+                      <CheckIcon aria-hidden className="size-4" />
+                    ) : undefined
+                  }
+                  aria-pressed={claim.read}
+                  onClick={() =>
+                    act(() =>
+                      setJuzRead(
+                        code,
+                        claim.id,
+                        !claim.read,
+                        tokens[claim.id] ?? null,
+                      ),
+                    )
+                  }
+                >
+                  {claim.read ? "Read" : "Mark read"}
+                </Button>
+              </div>
+            ))}
+          </Card>
+          {!snapshot.signed_in && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Your juz are remembered on this device only. To keep them across
+              devices,{" "}
+              <Link
+                href={`/?next=${encodeURIComponent(`/k/${code}`)}`}
+                className="font-medium text-primary underline underline-offset-2"
+              >
+                sign in to Cetele
+              </Link>{" "}
+              before you claim.
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* The khatms */}
+      {snapshot.khatms.map((k) => (
+        <KhatmCard
+          key={k.id}
+          khatm={k}
+          showNumber={snapshot.khatms.length > 1}
+          closed={campaign.closed}
+          tokens={tokens}
+          onSelect={(juz) => {
+            setError(null);
+            setSelected({ khatm: k, juz });
+          }}
+        />
+      ))}
+
+      <Legend />
+
+      {isOwner && (
+        <OwnerTools
+          code={code}
+          ownerToken={ownerToken}
+          snapshot={snapshot}
+          pending={pending}
+          act={act}
+          onError={setError}
+        />
+      )}
+
+      {!snapshot.signed_in && (
+        <p className="text-center text-xs text-muted-foreground">
+          Made with Cetele, a group dhikr tracker.{" "}
+          <Link
+            href={`/?next=${encodeURIComponent(`/k/${code}`)}`}
+            className="font-medium text-primary underline underline-offset-2"
+          >
+            Sign in
+          </Link>
+        </p>
+      )}
+
+      <JuzDialog
+        selected={selected}
+        snapshot={snapshot}
+        tokens={tokens}
+        isOwner={isOwner}
+        pending={pending}
+        error={error}
+        onClose={() => {
+          setSelected(null);
+          setError(null);
+        }}
+        onClaim={async (name) => {
+          if (!selected) return;
+          const ok = await act(
+            () => claimJuz(code, selected.khatm.id, selected.juz, name),
+            (res) => {
+              const r = res as Awaited<ReturnType<typeof claimJuz>>;
+              return r.claimId && r.token ? { [r.claimId]: r.token } : {};
+            },
+          );
+          if (ok) {
+            // So this khatm shows under "On this device" on the khatm home.
+            rememberOnDevice(code);
+            setSelected(null);
+          }
+        }}
+        onRead={async (claim) => {
+          const ok = await act(() =>
+            setJuzRead(code, claim.id, !claim.read, tokens[claim.id] ?? null),
+          );
+          if (ok) setSelected(null);
+        }}
+        onRelease={async (claim) => {
+          const ok = await act(() =>
+            releaseJuz(code, claim.id, tokens[claim.id] ?? null, ownerToken),
+          );
+          if (ok) setSelected(null);
+        }}
+      />
+    </div>
+  );
+}
+
+function KhatmCard({
+  khatm,
+  showNumber,
+  closed,
+  tokens,
+  onSelect,
+}: {
+  khatm: Khatm;
+  showNumber: boolean;
+  closed: boolean;
+  tokens: Record<string, string>;
+  onSelect: (juz: number) => void;
+}) {
+  const t = khatmTally(khatm);
+  const done = t.read === JUZ_PER_KHATM;
+  const headingId = `khatm-${khatm.id}`;
+  return (
+    <section aria-labelledby={headingId}>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 id={headingId} className="text-sm font-semibold text-foreground">
+          {showNumber ? `Khatm ${khatm.number}` : "The 30 juz"}
+        </h2>
+        {done ? (
+          <Badge variant="success" className="gap-1">
+            <CheckIcon aria-hidden className="size-3" /> Complete
+          </Badge>
+        ) : (
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {t.read}/{t.total} read · {t.total - t.claimed} open
+          </span>
+        )}
+      </div>
+      <Card padding="compact">
+        <ol className="grid grid-cols-6 gap-1.5">
+          {juzCells(khatm).map(({ juz, claim }) => {
+            const own = claim ? isMine(claim, tokens) : false;
+            const state = !claim
+              ? "open"
+              : claim.read
+                ? "read"
+                : own
+                  ? "mine"
+                  : "taken";
+            const label = !claim
+              ? `Juz ${juz}, open`
+              : `Juz ${juz}, ${own ? "yours" : `held by ${claim.name ?? "someone"}`}${claim.read ? ", read" : ""}`;
+            return (
+              <li key={juz}>
+                <button
+                  type="button"
+                  aria-label={label}
+                  disabled={state === "open" && closed}
+                  onClick={() => onSelect(juz)}
+                  className={cn(
+                    "relative grid aspect-square min-h-11 w-full place-items-center rounded-lg text-sm font-semibold tabular-nums",
+                    "transition-colors duration-[var(--duration-fast)]",
+                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    state === "open" &&
+                      "border border-outline bg-card text-foreground hover:bg-surface-hover active:bg-surface-active",
+                    state === "open" &&
+                      closed &&
+                      "cursor-not-allowed border-border bg-disabled-fill text-disabled-foreground hover:bg-disabled-fill",
+                    state === "taken" &&
+                      "bg-primary-container text-on-primary-container hover:bg-primary-container-hover",
+                    state === "mine" &&
+                      "border-2 border-primary bg-card text-primary hover:bg-surface-hover",
+                    state === "read" &&
+                      "bg-primary text-primary-foreground hover:bg-primary-hover",
+                    own && state === "read" && "ring-2 ring-ring ring-offset-2",
+                  )}
+                >
+                  {juz}
+                  {state === "read" && (
+                    <CheckIcon
+                      aria-hidden
+                      className="absolute top-1 right-1 size-3"
+                    />
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </Card>
+    </section>
+  );
+}
+
+function Legend() {
+  const items = [
+    { label: "Open", swatch: "border border-outline bg-card" },
+    { label: "Claimed", swatch: "bg-primary-container" },
+    { label: "Yours", swatch: "border-2 border-primary bg-card" },
+    { label: "Read", swatch: "bg-primary" },
+  ];
+  return (
+    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+      {items.map((i) => (
+        <li key={i.label} className="flex items-center gap-1.5">
+          <span aria-hidden className={cn("size-3.5 rounded", i.swatch)} />
+          {i.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function JuzDialog({
+  selected,
+  snapshot,
+  tokens,
+  isOwner,
+  pending,
+  error,
+  onClose,
+  onClaim,
+  onRead,
+  onRelease,
+}: {
+  selected: Selected | null;
+  snapshot: KhatmSnapshot;
+  tokens: Record<string, string>;
+  isOwner: boolean;
+  pending: boolean;
+  error: string | null;
+  onClose: () => void;
+  onClaim: (guestName: string | null) => void;
+  onRead: (claim: KhatmClaim) => void;
+  onRelease: (claim: KhatmClaim) => void;
+}) {
+  const [name, setName] = React.useState("");
+  const [confirmFree, setConfirmFree] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!selected || snapshot.signed_in) return;
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- prefill from browser-only storage when the dialog opens
+      setName(browserStorage()?.getItem(GUEST_NAME_KEY) ?? "");
+    } catch {
+      // nothing remembered
+    }
+  }, [selected, snapshot.signed_in]);
+
+  // Read the claim from the LIVE snapshot, so the dialog never shows a juz as
+  // open after the action that took it has returned.
+  const khatm = selected
+    ? snapshot.khatms.find((k) => k.id === selected.khatm.id)
+    : undefined;
+  const claim =
+    khatm && selected
+      ? (khatm.claims.find((c) => c.juz === selected.juz) ?? null)
+      : null;
+  const own = claim ? isMine(claim, tokens) : false;
+  const where =
+    snapshot.khatms.length > 1 && khatm ? ` · Khatm ${khatm.number}` : "";
+
+  const submitClaim = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (snapshot.signed_in) return onClaim(null);
+    const trimmed = name.trim();
+    try {
+      browserStorage()?.setItem(GUEST_NAME_KEY, trimmed);
+    } catch {
+      // not remembered; the claim still goes through
+    }
+    onClaim(trimmed);
+  };
+
+  if (!selected) return null;
+
+  const title = `Juz ${selected.juz}${where}`;
+
+  if (!claim) {
+    return (
+      <Dialog
+        open
+        onClose={onClose}
+        title={title}
+        description={
+          snapshot.campaign.closed
+            ? "This khatm is closed."
+            : "Claim it and the others will see it's taken. Mark it read when you finish."
+        }
+      >
+        {!snapshot.campaign.closed && (
+          <form onSubmit={submitClaim} className="flex flex-col gap-4">
+            {!snapshot.signed_in && (
+              <Field
+                label="Your name"
+                htmlFor="guest-name"
+                hint="Shown next to the juz so the others know who's reading it."
+              >
+                <Input
+                  id="guest-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={40}
+                  autoComplete="name"
+                  required
+                />
+              </Field>
+            )}
+            {error && <InlineAlert>{error}</InlineAlert>}
+            <Button
+              type="submit"
+              variant="accent"
+              loading={pending}
+              disabled={!snapshot.signed_in && name.trim().length === 0}
+            >
+              I&rsquo;ll read juz {selected.juz}
+            </Button>
+          </form>
+        )}
+      </Dialog>
+    );
+  }
+
+  if (own) {
+    return (
+      <Dialog
+        open
+        onClose={onClose}
+        title={title}
+        description={
+          claim.read
+            ? "You've read this juz. May Allah accept it."
+            : "You've claimed this juz."
+        }
+        footer={
+          <>
+            <Button
+              variant="ghost"
+              disabled={pending}
+              onClick={() => onRelease(claim)}
+            >
+              Give it back
+            </Button>
+            <Button
+              variant={claim.read ? "tonal" : "accent"}
+              loading={pending}
+              onClick={() => onRead(claim)}
+            >
+              {claim.read ? "Mark unread" : "I've read it"}
+            </Button>
+          </>
+        }
+      >
+        {error && <InlineAlert>{error}</InlineAlert>}
+      </Dialog>
+    );
+  }
+
+  return (
+    <>
+      <Dialog
+        open
+        onClose={onClose}
+        title={title}
+        description={`${claim.read ? "Read" : "Being read"} by ${claim.name ?? "someone"}.`}
+        footer={
+          isOwner ? (
+            <Button
+              variant="outline"
+              disabled={pending}
+              onClick={() => setConfirmFree(true)}
+            >
+              Free this juz
+            </Button>
+          ) : undefined
+        }
+      >
+        {error && <InlineAlert>{error}</InlineAlert>}
+      </Dialog>
+      <ConfirmDialog
+        open={confirmFree}
+        onClose={() => setConfirmFree(false)}
+        onConfirm={() => onRelease(claim)}
+        title={`Free juz ${selected.juz}?`}
+        description={`${claim.name ?? "Their"} claim is removed and anyone can take it.`}
+        confirmLabel="Free it"
+      />
+    </>
+  );
+}
+
+function OwnerTools({
+  code,
+  ownerToken,
+  snapshot,
+  pending,
+  act,
+  onError,
+}: {
+  code: string;
+  ownerToken: string | null;
+  snapshot: KhatmSnapshot;
+  pending: boolean;
+  act: (
+    fn: () => Promise<{ error: string | null; snapshot: KhatmSnapshot | null }>,
+  ) => Promise<boolean>;
+  onError: (e: string | null) => void;
+}) {
+  const router = useRouter();
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
+  const { campaign } = snapshot;
+  // The last khatm nobody has touched, the only kind that can be removed.
+  const removable = [...snapshot.khatms]
+    .reverse()
+    .find((k) => k.claims.length === 0);
+
+  return (
+    <section aria-labelledby="owner-heading" className="flex flex-col gap-2">
+      <h2 id="owner-heading" className="text-sm font-semibold text-foreground">
+        Manage
+      </h2>
+      <Card padding="md" className="flex flex-col gap-3">
+        <p className="text-xs text-muted-foreground">
+          Only you see this. Tap a claimed juz to free it if someone can&rsquo;t
+          read it.
+          {!campaign.is_owner &&
+            " You started this without an account, so only this browser can manage it."}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="tonal"
+            size="sm"
+            disabled={pending || snapshot.khatms.length >= 100}
+            leadingIcon={<PlusIcon aria-hidden className="size-4" />}
+            onClick={() => act(() => addKhatm(code, campaign.id, ownerToken))}
+          >
+            Add a khatm
+          </Button>
+          {removable && snapshot.khatms.length > 1 && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pending}
+              onClick={() =>
+                act(() => removeKhatm(code, removable.id, ownerToken))
+              }
+            >
+              Remove khatm {removable.number}
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={pending}
+            onClick={() =>
+              act(() =>
+                setCampaignClosed(
+                  code,
+                  campaign.id,
+                  !campaign.closed,
+                  ownerToken,
+                ),
+              )
+            }
+          >
+            {campaign.closed ? "Reopen claims" : "Close claims"}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-danger"
+            disabled={pending}
+            onClick={() => setConfirmDelete(true)}
+          >
+            Delete
+          </Button>
+        </div>
+      </Card>
+      <ConfirmDialog
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={async () => {
+          const res = await deleteCampaign(campaign.id, ownerToken);
+          if (res.error) {
+            onError(res.error);
+            return;
+          }
+          forgetOnDevice(code);
+          router.push("/khatm");
+        }}
+        title="Delete this khatm?"
+        description="The link stops working and every claim is lost. This can't be undone."
+        confirmLabel="Delete"
+      />
+    </section>
+  );
+}
+
+/** Native share sheet where there is one (phones), otherwise copy the link. */
+function ShareButton({ title }: { title: string }) {
+  const [copied, setCopied] = React.useState(false);
+  const share = async () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, url });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard refused: the address bar still has the link.
+    }
+  };
+  return (
+    <Button
+      variant="tonal"
+      size="sm"
+      onClick={share}
+      leadingIcon={
+        copied ? (
+          <CheckIcon aria-hidden className="size-4" />
+        ) : (
+          <LinkIcon aria-hidden className="size-4" />
+        )
+      }
+    >
+      <span aria-live="polite">{copied ? "Copied" : "Share"}</span>
+    </Button>
+  );
+}

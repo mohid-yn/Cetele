@@ -1787,6 +1787,90 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_khatm: {
+        Args: { p_campaign: string; p_token?: string | null };
+        Returns: undefined;
+      };
+      claim_juz: {
+        Args: { p_guest_name?: string | null; p_juz: number; p_khatm: string };
+        Returns: Json;
+      };
+      create_guest_khatm_campaign: {
+        Args: {
+          p_client_key: string;
+          p_deadline: string | null;
+          p_dedication: string | null;
+          p_khatms: number;
+          p_name: string;
+          p_title: string;
+        };
+        Returns: Json;
+      };
+      create_khatm_campaign: {
+        Args: {
+          p_deadline: string | null;
+          p_dedication: string | null;
+          p_khatms: number;
+          p_title: string;
+        };
+        Returns: string;
+      };
+      delete_khatm_campaign: {
+        Args: { p_campaign: string; p_token?: string | null };
+        Returns: undefined;
+      };
+      khatm_campaign: {
+        Args: { p_code: string };
+        Returns: Json;
+      };
+      khatm_summaries: {
+        Args: { p_codes: string[] };
+        Returns: {
+          closed: boolean;
+          code: string;
+          juz_read: number;
+          khatm_count: number;
+          title: string;
+        }[];
+      };
+      my_khatm_campaigns: {
+        Args: never;
+        Returns: {
+          closed: boolean;
+          code: string;
+          created_at: string;
+          is_owner: boolean;
+          juz_claimed: number;
+          juz_read: number;
+          khatm_count: number;
+          my_unread: number;
+          title: string;
+        }[];
+      };
+      release_juz: {
+        Args: {
+          p_claim: string;
+          p_owner_token?: string | null;
+          p_token?: string | null;
+        };
+        Returns: undefined;
+      };
+      remove_khatm: {
+        Args: { p_khatm: string; p_token?: string | null };
+        Returns: undefined;
+      };
+      set_juz_read: {
+        Args: { p_claim: string; p_read: boolean; p_token?: string | null };
+        Returns: undefined;
+      };
+      set_khatm_campaign_closed: {
+        Args: {
+          p_campaign: string;
+          p_closed: boolean;
+          p_token?: string | null;
+        };
+        Returns: undefined;
+      };
       accept_invite: {
         Args: { p_code: string };
         Returns: {
