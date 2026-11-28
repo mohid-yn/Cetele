@@ -19,23 +19,35 @@ A mobile-first group dhikr tracker, shipped as an installable PWA. Spec: [`docs/
 
 ## 2. Where it's at
 
-### Current state (checked 2026-11-07)
+### Current state (checked 2026-11-28)
 
-| Item         | State                                                                                                                              |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Production   | [cetele-sable.vercel.app](https://cetele-sable.vercel.app), `main` level with `staging`: the new logo (D88, `aac9872`), 2026-11-07 |
-| Staging      | `cetele-git-staging-university-services.vercel.app`. Level with `main`                                                             |
-| Migrations   | **47 on prod.** 0041–0047 pushed 2026-11-07 by the owner from omenserver (CLI now logged in and linked)                            |
-| Git          | Only `main` and `staging`. `feat/logo-last-bead` merged and deleted 2026-11-07                                                     |
-| CI           | Green on both `main` and `staging`                                                                                                 |
-| Tests        | On `main`: unit 228 · pgTAP 1034 across 29 suites · e2e 91 across 22 specs. Green locally and in CI                                |
-| Local stack  | Runs on omenserver: Docker data on the HDD, Supabase started as in CI. Every suite green 2026-11-06                                |
-| Linear       | **Out of date.** CET-1…31 Done except CET-10 (deferred). Nothing since 2026-07-25 has an issue                                     |
-| Prod numbers | 64 users, all Google sign-in · 11 reminders across 9 members · 2 circles on a roadmap                                              |
+| Item         | State                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Production   | [cetele-sable.vercel.app](https://cetele-sable.vercel.app), `main` level with `staging`: shared khatms (D89), 2026-11-28 |
+| Staging      | `cetele-git-staging-university-services.vercel.app`. Level with `main`                                                   |
+| Migrations   | **48 on prod.** 0048 (khatms) pushed 2026-11-28 by the agent with the owner's approval                                   |
+| Git          | Only `main` and `staging`. `feat/logo-last-bead` merged and deleted 2026-11-07                                           |
+| CI           | Green on both `main` and `staging`                                                                                       |
+| Tests        | On `main`: unit 228 · pgTAP 1034 across 29 suites · e2e 91 across 22 specs. Green locally and in CI                      |
+| Local stack  | Runs on omenserver: Docker data on the HDD, Supabase started as in CI. Every suite green 2026-11-06                      |
+| Linear       | **Out of date.** CET-1…31 Done except CET-10 (deferred). Nothing since 2026-07-25 has an issue                           |
+| Prod numbers | 64 users, all Google sign-in · 11 reminders across 9 members · 2 circles on a roadmap                                    |
 
-Everything through D88 is on production. The 2026-08-15 relative-redirect change to `/auth/callback`, long listed as unverified, is confirmed working: 10 accounts have Google sign-ins recorded after it.
+Everything through D89 is on production. The 2026-08-15 relative-redirect change to `/auth/callback`, long listed as unverified, is confirmed working: 10 accounts have Google sign-ins recorded after it.
 
-### Last release (2026-11-07): the new logo, D88 (`aac9872`)
+### Last release (2026-11-28): shared khatms, D89
+
+At the owner's request ("push to main") with **no staging soak**. CI green (verify + stack-tests) on the rebased branch, migration 0048 pushed first, then `staging`, then `main`. Checked locally against a full stack (pgTAP 1105, khatm e2e 5/5, routing/core-loop/events green on a prod build). **Not yet opened on production or a phone.**
+
+| What                     | Where                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| Khatms tab (members)     | `/khatms`, `/khatms/new`. The bar can now be six tabs (with Roadmap)               |
+| Public home (no account) | `/khatm`, `/khatm/new`: start with a nickname; "On this device" list               |
+| A khatm                  | `/k/<code>`, no app shell, no sign-in wall                                         |
+| Guest start              | Service-role server action (one RPC), rate-limited per connection; spam-trap field |
+| Left over                | Remote branch `mohidkhanzada/khatm-allocations` is a pre-rebase copy: delete it    |
+
+### Previous release (2026-11-07): the new logo, D88 (`aac9872`)
 
 **The last bead**: a bold open C with one orange bead in its gap, chosen from four satori concepts (claude.ai/artifact/T8RNDupbAY6SWxyPadDS89). Flat, blue + one orange. Replaced `logo.svg`, the 4 PWA icons, 36 iOS splash images, and the login hero (now `public/logo-tile.svg`, white mark on blue). SW cache v8. Promoted at the owner's request straight after it reached `staging`: **not yet looked at in the running app or on a phone.** No migration.
 
