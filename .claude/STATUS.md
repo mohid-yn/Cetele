@@ -21,17 +21,17 @@ A mobile-first group dhikr tracker, shipped as an installable PWA. Spec: [`docs/
 
 ### Current state (checked 2026-11-28)
 
-| Item         | State                                                                                                                                                          |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Production   | [cetele-sable.vercel.app](https://cetele-sable.vercel.app), `main` level with `staging`: shared khatms (D89) surfaced on Today, no tab (`28d8c80`), 2026-11-28 |
-| Staging      | `cetele-git-staging-university-services.vercel.app`. Level with `main`                                                                                         |
-| Migrations   | **48 on prod.** 0048 (khatms) pushed 2026-11-28 by the agent with the owner's approval                                                                         |
-| Git          | Only `main` and `staging`. `feat/logo-last-bead` merged and deleted 2026-11-07                                                                                 |
-| CI           | Green on both `main` and `staging`                                                                                                                             |
-| Tests        | On `main`: unit 228 · pgTAP 1034 across 29 suites · e2e 91 across 22 specs. Green locally and in CI                                                            |
-| Local stack  | Runs on omenserver: Docker data on the HDD, Supabase started as in CI. Every suite green 2026-11-06                                                            |
-| Linear       | **Out of date.** CET-1…31 Done except CET-10 (deferred). Nothing since 2026-07-25 has an issue                                                                 |
-| Prod numbers | 64 users, all Google sign-in · 11 reminders across 9 members · 2 circles on a roadmap                                                                          |
+| Item         | State                                                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Production   | [cetele-sable.vercel.app](https://cetele-sable.vercel.app), `main` level with `staging`: shared khatms (D89): Today card, no tab, laptop layout (`f262a74`), 2026-11-28 |
+| Staging      | `cetele-git-staging-university-services.vercel.app`. Level with `main`                                                                                                  |
+| Migrations   | **48 on prod.** 0048 (khatms) pushed 2026-11-28 by the agent with the owner's approval                                                                                  |
+| Git          | Only `main` and `staging`. `feat/logo-last-bead` merged and deleted 2026-11-07                                                                                          |
+| CI           | Green on both `main` and `staging`                                                                                                                                      |
+| Tests        | On `main`: unit 228 · pgTAP 1034 across 29 suites · e2e 91 across 22 specs. Green locally and in CI                                                                     |
+| Local stack  | Runs on omenserver: Docker data on the HDD, Supabase started as in CI. Every suite green 2026-11-06                                                                     |
+| Linear       | **Out of date.** CET-1…31 Done except CET-10 (deferred). Nothing since 2026-07-25 has an issue                                                                          |
+| Prod numbers | 64 users, all Google sign-in · 11 reminders across 9 members · 2 circles on a roadmap                                                                                   |
 
 Everything through D89 is on production. The 2026-08-15 relative-redirect change to `/auth/callback`, long listed as unverified, is confirmed working: 10 accounts have Google sign-ins recorded after it.
 
