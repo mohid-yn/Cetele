@@ -45,7 +45,6 @@ At the owner's request ("push to main") with **no staging soak**. CI green (veri
 | Public home (no account) | `/khatm`, `/khatm/new`: start with a nickname; "On this device" list               |
 | A khatm                  | `/k/<code>`, no app shell, no sign-in wall                                         |
 | Guest start              | Service-role server action (one RPC), rate-limited per connection; spam-trap field |
-| Left over                | Remote branch `mohidkhanzada/khatm-allocations` is a pre-rebase copy: delete it    |
 
 ### Previous release (2026-11-07): the new logo, D88 (`aac9872`)
 
