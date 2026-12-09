@@ -8,6 +8,10 @@ import { CalendarIcon, PlusIcon } from "@/components/app/icons";
 import { createClient } from "@/lib/supabase/server";
 import { q } from "@/lib/db-log";
 import { toUpcoming } from "@/lib/events";
+import {
+  SharedDhikrList,
+  toSharedDhikr,
+} from "@/components/app/shared-dhikr-list";
 
 /**
  * Events (D80): every camp and halaqah that reaches the member, from every
@@ -15,7 +19,8 @@ import { toUpcoming } from "@/lib/events";
  * (D75): which circle is selected does not change it.
  *
  * One read (`my_upcoming_events`) carries the list, the member's answers and
- * the counts.
+ * the counts. The open group khatms and dhikr goals those same branches have
+ * posted (D91) come from `branch_items_for_me`, the read Today's card uses.
  */
 export default async function EventsPage() {
   const supabase = await createClient();
@@ -28,6 +33,7 @@ export default async function EventsPage() {
     { data: profile },
     { data: memberships },
     { data: running },
+    { data: shared },
   ] = await Promise.all([
     q(
       "events.my_upcoming_events",
@@ -48,6 +54,7 @@ export default async function EventsPage() {
     // them for an organiser. Asked here because Events is where someone
     // thinks "we should put a camp on", so that is where the door is.
     q("events.places I run", supabase.rpc("my_steward_tree")),
+    q("events.branch_items_for_me (0049)", supabase.rpc("branch_items_for_me")),
   ]);
 
   const events = (rows ?? []).map(toUpcoming);
@@ -61,6 +68,7 @@ export default async function EventsPage() {
       : tops.length > 1
         ? { href: "/groups", label: "Post an event" }
         : null;
+  const together = (shared ?? []).map(toSharedDhikr);
   const camps = events.filter((e) => e.kind === "camp");
   const halaqahs = events.filter((e) => e.kind !== "camp");
   const zone = profile?.timezone ?? "UTC";
@@ -77,7 +85,7 @@ export default async function EventsPage() {
     <Screen>
       <PageHeader
         title="Events"
-        subtitle="Camps and halaqahs for the branches your circles are in."
+        subtitle="What your branches have on."
         action={
           postTo ? (
             <Link
@@ -91,35 +99,53 @@ export default async function EventsPage() {
         }
       />
 
-      {events.length > 0 ? (
+      {events.length > 0 || together.length > 0 ? (
         // Camps first, as their own section (D83): they are rare, need an
         // answer weeks ahead, and were getting lost among weekly sessions.
-        <>
-          {camps.length > 0 && (
-            <section>
-              <SectionHeading>Upcoming camps</SectionHeading>
-              <ul className="flex flex-col gap-3">
-                {camps.map((e) => (
-                  <li key={e.id}>
-                    <EventCard event={e} viewerZone={zone} nowISO={nowISO} />
-                  </li>
-                ))}
-              </ul>
+        // Phone: camps, then khatms and goals (open now, joinable any day),
+        // then halaqahs. From xl the dated events read down the left and the
+        // khatms and goals sit beside them; the left wrapper is `contents`
+        // below xl so `order` can interleave.
+        <div
+          className={
+            together.length > 0
+              ? "flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] xl:items-start xl:gap-x-10"
+              : "flex flex-col gap-6"
+          }
+        >
+          <div className="contents xl:flex xl:flex-col xl:gap-6">
+            {camps.length > 0 && (
+              <section className="order-1 xl:order-none">
+                <SectionHeading>Upcoming camps</SectionHeading>
+                <ul className="flex flex-col gap-3">
+                  {camps.map((e) => (
+                    <li key={e.id}>
+                      <EventCard event={e} viewerZone={zone} nowISO={nowISO} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {halaqahs.length > 0 && (
+              <section className="order-3 xl:order-none">
+                <SectionHeading>Halaqahs</SectionHeading>
+                <ul className="flex flex-col gap-3">
+                  {halaqahs.map((e) => (
+                    <li key={e.id}>
+                      <EventCard event={e} viewerZone={zone} nowISO={nowISO} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+          {together.length > 0 && (
+            <section className="order-2 xl:sticky xl:top-6 xl:order-none">
+              <SectionHeading>Khatms and dhikr goals</SectionHeading>
+              <SharedDhikrList items={together} />
             </section>
           )}
-          {halaqahs.length > 0 && (
-            <section>
-              <SectionHeading>Halaqahs</SectionHeading>
-              <ul className="flex flex-col gap-3">
-                {halaqahs.map((e) => (
-                  <li key={e.id}>
-                    <EventCard event={e} viewerZone={zone} nowISO={nowISO} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </>
+        </div>
       ) : (
         <Card className="flex flex-col items-center gap-3 p-8 text-center">
           <span className="grid size-12 place-items-center rounded-full bg-primary-100 text-primary-800">
