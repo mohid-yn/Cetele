@@ -63,7 +63,7 @@ test("an organiser builds a branch tree", async () => {
     organiser.getByRole("heading", { level: 1, name: ORG }),
   ).toBeVisible();
 
-  await organiser.getByRole("button", { name: "Add" }).click();
+  await organiser.getByRole("button", { name: "Add", exact: true }).click();
   await organiser.fill("#branch-name", CITY);
   await organiser.getByRole("button", { name: "Create", exact: true }).click();
   await expect(
