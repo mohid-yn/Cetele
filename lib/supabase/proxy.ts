@@ -21,6 +21,9 @@ const PUBLIC_PATHS = [
   // The khatm home and start form, for people with no account (D89). A member
   // is sent on to the in-app /khatms by the pages themselves.
   "/khatm",
+  // A branch's dhikr goal (D91): shared like a khatm link. Reading needs no
+  // account; adding does, and the page offers sign-in.
+  "/goal",
 ];
 
 function isPublic(pathname: string) {

@@ -16,6 +16,8 @@ export type StartInput = {
   name: string;
   /** The hidden spam-trap field. A person never sees it, so it stays empty. */
   website: string;
+  /** Post it to this branch (D91): its admins run it, its circles see it. */
+  branchId?: string;
 };
 
 export type StartResult = {
@@ -50,7 +52,12 @@ export async function startKhatm(input: StartInput): Promise<StartResult> {
   };
 
   if (signedIn) {
-    const { data, error } = await supabase.rpc("create_khatm_campaign", fields);
+    const { data, error } = input.branchId
+      ? await supabase.rpc("create_branch_khatm_campaign", {
+          ...fields,
+          p_branch: input.branchId,
+        })
+      : await supabase.rpc("create_khatm_campaign", fields);
     await signOutIfStaleSession(error);
     if (error || !data) {
       return {

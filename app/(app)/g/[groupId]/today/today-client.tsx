@@ -57,6 +57,7 @@ import {
 import { FreshStartBanner } from "@/components/app/fresh-start";
 import { UpNextCard } from "@/components/app/up-next-card";
 import { KhatmTodayCard } from "@/components/app/khatm-today-card";
+import { BranchItemsTodayCard } from "@/components/app/branch-items-today-card";
 import { WelcomeCard } from "@/components/app/welcome-card";
 
 /**
@@ -879,6 +880,8 @@ export function TodayClient({
           {/* Shared khatms (D89): the same rules, and the same silence on most
             days. A juz you owe, or a khatm you started that is still going. */}
           {isToday && <KhatmTodayCard />}
+          {/* A dhikr goal or group khatm from the member's branches (D91). */}
+          {isToday && <BranchItemsTodayCard />}
         </div>
 
         {/* Your circle today — the accountability glance, now with the one-tap

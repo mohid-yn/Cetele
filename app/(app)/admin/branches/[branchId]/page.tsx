@@ -32,29 +32,35 @@ export default async function BranchPage({
   const branch = tree.find((b) => b.id === branchId);
   if (!branch) redirect("/groups");
 
-  const [{ data: circleRows }, { data: reachRows }, { data: roadmapRows }] =
-    await Promise.all([
-      q(
-        "branch.circles",
-        supabase.rpc("branch_circles", { p_branch: branchId }),
-      ),
-      q(
-        "branch.reach (0046)",
-        supabase.rpc("branch_reach", { p_branch: branchId }),
-      ),
-      // The organiser's "add a roadmap" sheet lists every roadmap.
-      isOrganiser
-        ? q(
-            "branch.roadmaps",
-            supabase
-              .from("roadmaps")
-              .select("id, name, published")
-              .order("starts_on", { ascending: false }),
-          )
-        : Promise.resolve({
-            data: [] as { id: string; name: string; published: boolean }[],
-          }),
-    ]);
+  const [
+    { data: circleRows },
+    { data: reachRows },
+    { data: roadmapRows },
+    { data: sharedRows },
+  ] = await Promise.all([
+    q("branch.circles", supabase.rpc("branch_circles", { p_branch: branchId })),
+    q(
+      "branch.reach (0046)",
+      supabase.rpc("branch_reach", { p_branch: branchId }),
+    ),
+    // The organiser's "add a roadmap" sheet lists every roadmap.
+    isOrganiser
+      ? q(
+          "branch.roadmaps",
+          supabase
+            .from("roadmaps")
+            .select("id, name, published")
+            .order("starts_on", { ascending: false }),
+        )
+      : Promise.resolve({
+          data: [] as { id: string; name: string; published: boolean }[],
+        }),
+    // Khatms and dhikr goals posted here (0049, D91).
+    q(
+      "branch.shared items (0049)",
+      supabase.rpc("branch_shared_items", { p_branch: branchId }),
+    ),
+  ]);
 
   const parent = tree.find((b) => b.id === branch.parentId);
   // "Back" from a top branch is Groups, where branches are listed (D90).
@@ -159,7 +165,7 @@ export default async function BranchPage({
       )}
 
       {branch.live && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2">
           <CreateTile
             href={`/admin/events/new?branch=${branchId}`}
             label="New camp"
@@ -172,15 +178,27 @@ export default async function BranchPage({
             hint={reaches}
             tone="primary"
           />
+          <CreateTile
+            href={`/admin/events/khatm/new?branch=${branchId}`}
+            label="Group khatm"
+            hint="each reads a juz"
+            tone="quiet"
+          />
+          <CreateTile
+            href={`/admin/events/goal/new?branch=${branchId}`}
+            label="Dhikr goal"
+            hint="count to a target"
+            tone="quiet"
+          />
           {/* Organisers only (D81): apply an existing roadmap to every circle
-              here. Full width on a phone, a third column from sm up. */}
+              here. Full width, under the four things a branch posts. */}
           {isOrganiser && (
             <AssignRoadmap
               branchId={branch.id}
               branchName={branch.name}
               circles={circles}
               roadmaps={roadmapChoices}
-              className="col-span-2 sm:col-span-1"
+              className="col-span-2"
             />
           )}
         </div>
@@ -207,6 +225,14 @@ export default async function BranchPage({
             circles={circles}
             items={reach}
             nextSession={nextSession}
+            shared={(sharedRows ?? []).map((s) => ({
+              kind: s.kind === "goal" ? "goal" : "khatm",
+              code: s.code,
+              title: s.title,
+              done: Number(s.done),
+              total: Number(s.total),
+              closed: s.closed,
+            }))}
           />
         }
       />

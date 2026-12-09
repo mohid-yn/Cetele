@@ -1791,9 +1791,60 @@ export type Database = {
         Args: { p_campaign: string; p_token?: string | null };
         Returns: undefined;
       };
+      add_to_branch_goal: {
+        Args: { p_count: number; p_goal: string };
+        Returns: Json;
+      };
+      branch_goal: { Args: { p_code: string }; Returns: Json };
+      branch_items_for_me: {
+        Args: never;
+        Returns: {
+          branch_name: string;
+          code: string;
+          created_at: string;
+          deadline: string;
+          done: number;
+          kind: string;
+          mine: number;
+          title: string;
+          total: number;
+        }[];
+      };
+      branch_shared_items: {
+        Args: { p_branch: string };
+        Returns: {
+          closed: boolean;
+          code: string;
+          created_at: string;
+          done: number;
+          kind: string;
+          title: string;
+          total: number;
+        }[];
+      };
       claim_juz: {
         Args: { p_guest_name?: string | null; p_juz: number; p_khatm: string };
         Returns: Json;
+      };
+      create_branch_goal: {
+        Args: {
+          p_branch: string;
+          p_deadline: string | null;
+          p_details: string | null;
+          p_target: number;
+          p_title: string;
+        };
+        Returns: string;
+      };
+      create_branch_khatm_campaign: {
+        Args: {
+          p_branch: string;
+          p_deadline: string | null;
+          p_dedication: string | null;
+          p_khatms: number;
+          p_title: string;
+        };
+        Returns: string;
       };
       create_guest_khatm_campaign: {
         Args: {
@@ -1815,6 +1866,7 @@ export type Database = {
         };
         Returns: string;
       };
+      delete_branch_goal: { Args: { p_goal: string }; Returns: undefined };
       delete_khatm_campaign: {
         Args: { p_campaign: string; p_token?: string | null };
         Returns: undefined;
@@ -1857,6 +1909,10 @@ export type Database = {
       };
       remove_khatm: {
         Args: { p_khatm: string; p_token?: string | null };
+        Returns: undefined;
+      };
+      set_branch_goal_closed: {
+        Args: { p_closed: boolean; p_goal: string };
         Returns: undefined;
       };
       set_juz_read: {

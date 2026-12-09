@@ -3,6 +3,19 @@ import { Badge, Card } from "@/components/ui";
 import { SectionHeading } from "@/components/app/section-heading";
 import { ChevronRightIcon } from "@/components/app/icons";
 import { clock, formatWhen, WEEKDAY_NAMES } from "@/lib/events";
+import { formatCompact, goalPercent } from "@/lib/branch-goal";
+
+/** A khatm or dhikr goal posted here (0049, D91). */
+export type SharedItem = {
+  kind: "khatm" | "goal";
+  code: string;
+  title: string;
+  /** Juz read, or taps so far. */
+  done: number;
+  /** Juz in all, or the target. */
+  total: number;
+  closed: boolean;
+};
 
 export type ReachItem = {
   kind: "roadmap" | "series" | "camp";
@@ -37,12 +50,14 @@ export function HappeningHere({
   circles,
   items,
   nextSession,
+  shared,
 }: {
   branchId: string;
   circles: number;
   items: ReachItem[];
   /** Series id → its next upcoming week's event id. */
   nextSession: Map<string, string>;
+  shared: SharedItem[];
 }) {
   const hrefFor = (r: ReachItem) => {
     if (r.kind === "camp") return `/events/${r.id}?from=${branchId}`;
@@ -75,7 +90,7 @@ export function HappeningHere({
     <section>
       <SectionHeading>Happening here</SectionHeading>
       <Card className="overflow-hidden">
-        {rows.length > 0 ? (
+        {rows.length > 0 || shared.length > 0 ? (
           <ul className="flex flex-col divide-y divide-border">
             {rows.map((r) => (
               <li key={`${r.kind}-${r.id}`}>
@@ -99,6 +114,36 @@ export function HappeningHere({
                   {r.status === "cancelled" && (
                     <Badge variant="danger" size="sm">
                       Cancelled
+                    </Badge>
+                  )}
+                  <ChevronRightIcon
+                    aria-hidden
+                    className="size-5 shrink-0 text-muted-foreground"
+                  />
+                </Link>
+              </li>
+            ))}
+            {shared.map((s) => (
+              <li key={`${s.kind}-${s.code}`}>
+                <Link
+                  href={s.kind === "goal" ? `/goal/${s.code}` : `/k/${s.code}`}
+                  className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-surface-hover"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-foreground">
+                      {s.title}
+                    </span>
+                    <span className="block text-xs text-muted-foreground tabular-nums">
+                      {s.kind === "goal"
+                        ? `Dhikr goal · ${formatCompact(s.done)} of ${formatCompact(s.total)} · ${goalPercent(s.done, s.total)}%`
+                        : `Group khatm · ${s.done} of ${s.total} juz read`}
+                    </span>
+                  </span>
+                  {s.closed && (
+                    <Badge variant="outline" size="sm">
+                      {s.kind === "goal" && s.done >= s.total
+                        ? "Reached"
+                        : "Closed"}
                     </Badge>
                   )}
                   <ChevronRightIcon
