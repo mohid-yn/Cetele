@@ -433,3 +433,76 @@ $$;
 
 revoke all on function public.branch_shared_items(uuid) from public, anon;
 grant execute on function public.branch_shared_items(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Placing circles that are in no branch (D92). Until now a circle reached a
+-- branch only by its admin asking and a branch admin approving, which left 18
+-- of production's 20 circles outside every branch, out of reach of camps,
+-- halaqahs, branch khatms and goals. An organiser can now place one directly.
+-- Organisers only: they already run every branch. A steward never sees
+-- circles outside what they run.
+-- ---------------------------------------------------------------------------
+
+-- Circles in no branch: name, size and any open request (where it asked to go).
+create or replace function public.unplaced_circles()
+  returns table (
+    group_id uuid,
+    name text,
+    members integer,
+    requested_branch_id uuid,
+    requested_branch_name text,
+    created_at timestamptz
+  )
+  language plpgsql security definer stable set search_path = '' as $$
+begin
+  if not private.is_super_admin() then
+    raise exception 'only organisers can see circles outside every branch';
+  end if;
+  return query
+    select g.id, g.name,
+           (select count(*)::integer from public.memberships m where m.group_id = g.id),
+           r.branch_id, b.name, g.created_at
+      from public.groups g
+      left join public.branch_requests r on r.group_id = g.id
+      left join public.branches b on b.id = r.branch_id
+     where g.branch_id is null
+     order by 3 desc, g.name;
+end;
+$$;
+
+revoke all on function public.unplaced_circles() from public, anon;
+grant execute on function public.unplaced_circles() to authenticated;
+
+create or replace function public.place_circle(p_group uuid, p_branch uuid)
+  returns void
+  language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid uuid := private.require_caller_profile();
+begin
+  if not private.is_super_admin() then
+    raise exception 'only organisers can place a circle';
+  end if;
+  if not exists (select 1 from public.groups where id = p_group) then
+    raise exception 'circle not found';
+  end if;
+  if exists (select 1 from public.groups where id = p_group and branch_id is not null) then
+    raise exception 'that circle is already in a branch; move it from there';
+  end if;
+  if not exists (select 1 from public.branches where id = p_branch) then
+    raise exception 'branch not found';
+  end if;
+  if not private.branch_live(p_branch) then
+    raise exception 'that branch is archived';
+  end if;
+
+  -- The trigger from 0044 syncs its roadmaps. Any open request is answered.
+  update public.groups set branch_id = p_branch where id = p_group;
+  delete from public.branch_requests where group_id = p_group;
+
+  insert into public.audit_log (actor_id, action, group_id, detail)
+  values (v_uid, 'place_circle', p_group, jsonb_build_object('to', p_branch));
+end;
+$$;
+
+revoke all on function public.place_circle(uuid, uuid) from public, anon;
+grant execute on function public.place_circle(uuid, uuid) to authenticated;

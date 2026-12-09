@@ -1796,6 +1796,21 @@ export type Database = {
         Returns: Json;
       };
       branch_goal: { Args: { p_code: string }; Returns: Json };
+      place_circle: {
+        Args: { p_branch: string; p_group: string };
+        Returns: undefined;
+      };
+      unplaced_circles: {
+        Args: never;
+        Returns: {
+          created_at: string;
+          group_id: string;
+          members: number;
+          name: string;
+          requested_branch_id: string | null;
+          requested_branch_name: string | null;
+        }[];
+      };
       branch_items_for_me: {
         Args: never;
         Returns: {

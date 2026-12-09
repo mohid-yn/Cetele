@@ -192,5 +192,53 @@ select pg_temp.reset_role();
 select is((select count(*) from public.branch_goal_tallies where goal_id = pg_temp.v('goal_id')::uuid),
   0::bigint, 'its tallies go with it');
 
+-- ---- placing circles in no branch (D92): organisers only -------------------
+select pg_temp.reset_role();
+insert into public.groups (id, name, created_by) values
+  ('cf000000-0000-0000-0000-000000000209', 'BG loose circle', 'cf000000-0000-0000-0000-00000000000a');
+insert into public.memberships (user_id, group_id, role) values
+  ('cf000000-0000-0000-0000-00000000000a', 'cf000000-0000-0000-0000-000000000209', 'owner');
+insert into public.branch_requests (group_id, branch_id, requested_by) values
+  ('cf000000-0000-0000-0000-000000000209', 'cf000000-0000-0000-0000-000000000105', 'cf000000-0000-0000-0000-00000000000a');
+
+select is(has_function_privilege('anon', 'public.place_circle(uuid, uuid)', 'execute'), false, 'anon cannot place a circle');
+select is(has_function_privilege('anon', 'public.unplaced_circles()', 'execute'), false, 'anon cannot list loose circles');
+
+select pg_temp.impersonate('cf000000-0000-0000-0000-000000000005');
+select throws_ok($$ select * from public.unplaced_circles() $$,
+  'only organisers can see circles outside every branch', 'a branch admin cannot list loose circles');
+select throws_ok(
+  $$ select public.place_circle('cf000000-0000-0000-0000-000000000209', 'cf000000-0000-0000-0000-000000000102') $$,
+  'only organisers can place a circle', 'a branch admin cannot place one');
+
+select pg_temp.impersonate('cf000000-0000-0000-0000-00000000000a');
+select throws_ok(
+  $$ select public.place_circle('cf000000-0000-0000-0000-000000000209', 'cf000000-0000-0000-0000-000000000102') $$,
+  'only organisers can place a circle', 'the circle''s own owner cannot skip the request');
+
+select pg_temp.impersonate('cf000000-0000-0000-0000-00000000000f');
+select is(
+  (select requested_branch_name from public.unplaced_circles() where group_id = 'cf000000-0000-0000-0000-000000000209'),
+  'Queensland', 'the list shows where a circle asked to go');
+select is(
+  (select members from public.unplaced_circles() where group_id = 'cf000000-0000-0000-0000-000000000209'),
+  1, 'and its size');
+select is(
+  (select count(*) from public.unplaced_circles() where group_id = 'cf000000-0000-0000-0000-000000000200'),
+  0::bigint, 'circles already in a branch are not listed');
+select throws_ok(
+  $$ select public.place_circle('cf000000-0000-0000-0000-000000000200', 'cf000000-0000-0000-0000-000000000102') $$,
+  'that circle is already in a branch; move it from there', 'place does not move a placed circle');
+select lives_ok(
+  $$ select public.place_circle('cf000000-0000-0000-0000-000000000209', 'cf000000-0000-0000-0000-000000000102') $$,
+  'an organiser places a loose circle');
+select pg_temp.reset_role();
+select is((select branch_id from public.groups where id = 'cf000000-0000-0000-0000-000000000209'),
+  'cf000000-0000-0000-0000-000000000102'::uuid, 'it is now in the branch');
+select is((select count(*) from public.branch_requests where group_id = 'cf000000-0000-0000-0000-000000000209'),
+  0::bigint, 'its open request is cleared');
+select is((select count(*) from public.audit_log where action = 'place_circle' and group_id = 'cf000000-0000-0000-0000-000000000209'),
+  1::bigint, 'the placing is audited');
+
 select * from finish();
 rollback;

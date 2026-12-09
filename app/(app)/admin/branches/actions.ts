@@ -150,3 +150,15 @@ export async function moveCircle(groupId: string, branchId: string) {
     ["/admin/branches"],
   );
 }
+
+/**
+ * Put a circle that is in no branch into one (D92). Organisers only, enforced
+ * by `place_circle`; any request the circle had open is answered by it.
+ */
+export async function placeCircle(groupId: string, branchId: string) {
+  return relay(
+    "rpc.place_circle",
+    (s) => s.rpc("place_circle", { p_group: groupId, p_branch: branchId }),
+    ["/admin/branches"],
+  );
+}

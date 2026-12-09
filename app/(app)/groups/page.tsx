@@ -1,3 +1,5 @@
+import { UnplacedCircles, type UnplacedCircle } from "./unplaced-circles";
+import { branchDestinations } from "../admin/branches/destinations";
 import Link from "next/link";
 import { Card, buttonVariants } from "@/components/ui";
 import { PageHeader } from "@/components/app/page-header";
@@ -53,6 +55,10 @@ export default async function GroupsHomePage() {
     ]);
 
   const isSuperAdmin = viewer?.is_super_admin ?? false;
+  // Circles in no branch (D92): organisers only, so asked only for them.
+  const { data: loose } = isSuperAdmin
+    ? await q("groups.unplaced_circles", supabase.rpc("unplaced_circles"))
+    : { data: null };
   const tree: TreeBranch[] = (running ?? []).map((b) => ({
     id: b.id,
     parentId: b.parent_id,
@@ -68,8 +74,23 @@ export default async function GroupsHomePage() {
     .filter((e) => e.kind === "camp" && e.status !== "cancelled")
     .slice(0, 3);
   const runsAnything = isSuperAdmin || tree.length > 0;
+  const unplaced: UnplacedCircle[] = (loose ?? []).map((c) => ({
+    groupId: c.group_id,
+    name: c.name,
+    members: c.members,
+    requestedId: c.requested_branch_id,
+    requestedName: c.requested_branch_name,
+  }));
   const branches = runsAnything && (
-    <YourBranches tree={tree} camps={camps} isOrganiser={isSuperAdmin} />
+    <>
+      <YourBranches tree={tree} camps={camps} isOrganiser={isSuperAdmin} />
+      {isSuperAdmin && (
+        <UnplacedCircles
+          circles={unplaced}
+          destinations={branchDestinations(tree, "")}
+        />
+      )}
+    </>
   );
 
   const mine = (rows ?? []).filter((r) => r.groups != null);
