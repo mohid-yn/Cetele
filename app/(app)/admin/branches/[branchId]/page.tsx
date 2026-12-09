@@ -86,6 +86,27 @@ export default async function BranchPage({
     fromBranchName: r.from_branch_name,
     inherited: r.inherited,
   }));
+  // Each halaqah row opens its next week, where polls and questions live.
+  const seriesIds = reach
+    .filter((r) => r.kind === "series" && !r.inherited)
+    .map((r) => r.id);
+  const { data: sessionRows } =
+    seriesIds.length > 0
+      ? await q(
+          "branch.next sessions",
+          supabase
+            .from("events")
+            .select("id, series_id, starts_at")
+            .in("series_id", seriesIds)
+            .gt("ends_at", new Date().toISOString())
+            .order("starts_at"),
+        )
+      : { data: [] as { id: string; series_id: string | null }[] };
+  const nextSession = new Map<string, string>();
+  for (const e of sessionRows ?? [])
+    if (e.series_id && !nextSession.has(e.series_id))
+      nextSession.set(e.series_id, e.id);
+
   const assignedHere = new Set(
     reach.filter((r) => r.kind === "roadmap" && !r.inherited).map((r) => r.id),
   );
@@ -189,7 +210,14 @@ export default async function BranchPage({
           pending: c.pending,
         }))}
         destinations={destinations}
-        happening={<HappeningHere circles={circles} items={reach} />}
+        happening={
+          <HappeningHere
+            branchId={branch.id}
+            circles={circles}
+            items={reach}
+            nextSession={nextSession}
+          />
+        }
       />
 
       <ArchivedList branches={archivedChildren} />

@@ -19,10 +19,16 @@ import { loadPolls, loadQuestions } from "../actions";
  */
 export default async function EventPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ eventId: string }>;
+  searchParams: Promise<{ from?: string }>;
 }) {
   const { eventId } = await params;
+  // Opened from a branch page: "back" returns there, not to the Events tab.
+  // Only a bare id is honoured, so this can never send anyone off-site.
+  const { from } = await searchParams;
+  const fromBranch = from && /^[0-9a-f-]{36}$/i.test(from) ? from : null;
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const me = claims?.claims.sub as string | undefined;
@@ -103,6 +109,11 @@ export default async function EventPage({
       questions={questions}
       attendees={attendees}
       viewerZone={profile?.timezone ?? "UTC"}
+      back={
+        fromBranch
+          ? { href: `/admin/branches/${fromBranch}`, label: event.branchName }
+          : { href: "/events", label: "Events" }
+      }
       nowISO={new Date().toISOString()}
     />
   );

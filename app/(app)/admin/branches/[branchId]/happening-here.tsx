@@ -24,16 +24,36 @@ export type ReachItem = {
  * badged row by row: it is one quiet line at the foot ("Also here from Youth
  * Nexus: Summer Camp"), because it is context, not something to act on here.
  *
+ * A camp or halaqah row opens the EVENT'S OWN SCREEN, the same one the Events
+ * tab opens: polls, questions, who is coming and Edit all live there. A
+ * halaqah opens its next week (polls belong to a week); with none coming it
+ * falls back to the series editor.
+ *
  * Roadmaps are placed from the "Add roadmap" tile at the top of the page,
  * beside New camp and Weekly halaqah; this list only shows what is here.
  */
 export function HappeningHere({
+  branchId,
   circles,
   items,
+  nextSession,
 }: {
+  branchId: string;
   circles: number;
   items: ReachItem[];
+  /** Series id → its next upcoming week's event id. */
+  nextSession: Map<string, string>;
 }) {
+  const hrefFor = (r: ReachItem) => {
+    if (r.kind === "camp") return `/events/${r.id}?from=${branchId}`;
+    if (r.kind === "series") {
+      const next = nextSession.get(r.id);
+      return next
+        ? `/events/${next}?from=${branchId}`
+        : `/admin/events/series/${r.id}`;
+    }
+    return `/programme/${r.id}`;
+  };
   const own = items.filter((i) => !i.inherited);
   const camps = own
     .filter((i) => i.kind === "camp")
@@ -60,13 +80,7 @@ export function HappeningHere({
             {rows.map((r) => (
               <li key={`${r.kind}-${r.id}`}>
                 <Link
-                  href={
-                    r.kind === "camp"
-                      ? `/admin/events/${r.id}`
-                      : r.kind === "series"
-                        ? `/admin/events/series/${r.id}`
-                        : `/programme/${r.id}`
-                  }
+                  href={hrefFor(r)}
                   className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-surface-hover"
                 >
                   <span className="min-w-0 flex-1">

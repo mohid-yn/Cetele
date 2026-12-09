@@ -99,6 +99,7 @@ export function EventDetailClient({
   questions: initialQuestions,
   attendees,
   viewerZone,
+  back,
   nowISO,
 }: {
   event: EventDetail;
@@ -106,6 +107,8 @@ export function EventDetailClient({
   questions: QuestionRow[];
   attendees: Attendee[];
   viewerZone: string;
+  /** Where "back" goes: Events, or the branch page it was opened from. */
+  back: { href: string; label: string };
   nowISO: string;
 }) {
   const now = new Date(nowISO);
@@ -126,10 +129,10 @@ export function EventDetailClient({
     <Screen>
       <div className="flex flex-col gap-3">
         <Link
-          href="/events"
+          href={back.href}
           className="inline-flex w-fit items-center gap-1 text-sm font-medium text-primary"
         >
-          <ArrowLeftIcon aria-hidden className="size-4" /> Events
+          <ArrowLeftIcon aria-hidden className="size-4" /> {back.label}
         </Link>
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge

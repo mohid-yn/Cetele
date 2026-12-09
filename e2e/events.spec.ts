@@ -117,6 +117,15 @@ test("a camp posted to the branch reaches the circle, with a one-tap answer", as
   await organiser.waitForURL(/\/admin\/events\/[0-9a-f-]{36}$/);
   campUrl = organiser.url().replace("/admin/events/", "/events/");
 
+  // From the branch, the camp opens its OWN screen (polls, questions, Edit),
+  // the one the Events tab opens, and "back" returns to the branch.
+  await organiser.goto(`/admin/branches/${cityId}`);
+  await organiser.getByRole("link", { name: new RegExp(CAMP) }).click();
+  await organiser.waitForURL(/\/events\/[0-9a-f-]{36}\?from=/);
+  await expect(
+    organiser.getByRole("link", { name: CITY, exact: true }),
+  ).toBeVisible();
+
   await member.goto("/events");
   const card = member.locator("li", { hasText: CAMP });
   await expect(card).toBeVisible();
