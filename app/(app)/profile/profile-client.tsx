@@ -258,18 +258,18 @@ export function ProfileClient({
           )}
           {isOrganiser ? (
             <ProfileRow
-              href="/admin/branches"
+              href="/programme"
               Icon={ShieldIcon}
               title="Administration"
-              detail="Branches, events, roadmaps and organisers"
+              detail="Roadmaps and organisers"
             />
           ) : (
             isSteward && (
               <ProfileRow
-                href="/admin/branches"
+                href="/groups"
                 Icon={ShieldIcon}
-                title="Administration"
-                detail="Branches and events you run"
+                title="Your branches"
+                detail="Branches and events you run, on Groups"
               />
             )
           )}

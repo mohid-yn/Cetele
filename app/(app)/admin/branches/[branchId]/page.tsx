@@ -30,7 +30,7 @@ export default async function BranchPage({
   const { supabase, isOrganiser } = await requireSteward();
   const tree = await loadStewardTree(supabase);
   const branch = tree.find((b) => b.id === branchId);
-  if (!branch) redirect("/admin/branches");
+  if (!branch) redirect("/groups");
 
   const [{ data: circleRows }, { data: reachRows }, { data: roadmapRows }] =
     await Promise.all([
@@ -57,10 +57,7 @@ export default async function BranchPage({
     ]);
 
   const parent = tree.find((b) => b.id === branch.parentId);
-  // A steward of exactly one branch landed here from Admin; "back" would only
-  // bounce them straight back in.
-  const tops = tree.filter((b) => b.depth === 0 && b.live);
-  const showBack = parent || isOrganiser || tops.length !== 1;
+  // "Back" from a top branch is Groups, where branches are listed (D90).
   // Archived branches (D87) leave the folders for a quiet list at the foot.
   const children = tree.filter((b) => b.parentId === branchId && b.live);
   const archivedChildren = tree.filter(
@@ -120,19 +117,13 @@ export default async function BranchPage({
 
   return (
     <Screen>
-      {showBack ? (
-        <Link
-          href={parent ? `/admin/branches/${parent.id}` : "/admin/branches"}
-          className="-ml-2 inline-flex min-h-11 w-fit items-center gap-1 px-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeftIcon aria-hidden className="size-4" />
-          {parent ? parent.name : "Branches"}
-        </Link>
-      ) : (
-        <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          You run
-        </p>
-      )}
+      <Link
+        href={parent ? `/admin/branches/${parent.id}` : "/groups"}
+        className="-ml-2 inline-flex min-h-11 w-fit items-center gap-1 px-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeftIcon aria-hidden className="size-4" />
+        {parent ? parent.name : "Groups"}
+      </Link>
 
       <div className="-mt-2 flex items-end justify-between gap-3">
         <div className="min-w-0">

@@ -1,6 +1,5 @@
 import {
   ArrowLeftIcon,
-  BranchesIcon,
   CalendarIcon,
   FlagIcon,
   GridIcon,
@@ -80,12 +79,11 @@ export const ROADMAP_NAV_ITEM: FlatItem = {
  * The organiser's door into the administration workspace.
  *
  * An organiser is deliberately in no circle (D27), so no group page can offer
- * this. It lands on Branches (D82): the tree is where roadmaps and events are
- * seen reaching circles, and its top carries what is coming up and the buttons
- * to create things. It was the roadmap hub, which hid events and reach.
+ * this. Branches moved onto Groups (D90), so the workspace is Roadmaps and
+ * Organisers, and the door lands on Roadmaps.
  */
 export const ADMIN_NAV_ITEM: FlatItem = {
-  href: "/admin/branches",
+  href: "/programme",
   label: "Admin",
   shortLabel: "Admin",
   Icon: ShieldIcon,
@@ -93,15 +91,7 @@ export const ADMIN_NAV_ITEM: FlatItem = {
 
 /** The workspace's own tabs, which replace the member's nav inside it (D74). */
 export const ADMIN_ZONE_ITEMS: readonly FlatItem[] = [
-  // Branches first (D82): the workspace's landing page. Events has no tab of
-  // its own (D85): a camp or halaqah lives inside the branch it was posted to,
-  // like a file in a folder, so there is one home for it, not two.
-  {
-    href: "/admin/branches",
-    label: "Branches",
-    shortLabel: "Branches",
-    Icon: BranchesIcon,
-  },
+  // No Branches tab (D90): branches live on Groups, the way out below.
   {
     href: "/programme",
     label: "Roadmaps",
@@ -117,15 +107,11 @@ export const ADMIN_ZONE_ITEMS: readonly FlatItem[] = [
 ];
 
 /**
- * The workspace's tabs for THIS viewer. A steward who is not an organiser
- * (D79) runs branches and what is in them, and nothing else, so their bar is
- * Branches and the way out (D85). Roadmaps and Organisers would only send them
- * away.
+ * The workspace's tabs for THIS viewer. Only organisers have any: a steward
+ * (D79) runs branches, which live on Groups (D90), and never enters it.
  */
 export function adminZoneItems(isOrganiser: boolean): readonly FlatItem[] {
-  return isOrganiser
-    ? ADMIN_ZONE_ITEMS
-    : ADMIN_ZONE_ITEMS.filter((i) => i.href === "/admin/branches");
+  return isOrganiser ? ADMIN_ZONE_ITEMS : [];
 }
 
 /**
@@ -134,8 +120,8 @@ export function adminZoneItems(isOrganiser: boolean): readonly FlatItem[] {
  */
 export const ADMIN_ZONE_EXIT: FlatItem = {
   href: "/groups",
-  label: "Circles",
-  shortLabel: "Circles",
+  label: "Groups",
+  shortLabel: "Groups",
   Icon: ArrowLeftIcon,
 };
 
@@ -196,6 +182,7 @@ export function noGroupNavItems(
   isOrganiser: boolean,
   hasRoadmap = false,
   hasGroups = false,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for callers (D90)
   runsBranch = false,
 ): readonly (ScopedItem | FlatItem)[] {
   // The roadmap and the events list are the member's own, across every circle,
@@ -207,7 +194,8 @@ export function noGroupNavItems(
     NO_GROUP_NAV_ITEMS[0],
     ...(hasGroups ? [EVENTS_NAV_ITEM] : []),
     ...(hasRoadmap ? [ROADMAP_NAV_ITEM] : []),
-    ...((isOrganiser || runsBranch) && !hasGroups ? [ADMIN_NAV_ITEM] : []),
+    // A steward's branches are on Groups (D90), already the first tab here.
+    ...(isOrganiser && !hasGroups ? [ADMIN_NAV_ITEM] : []),
     NO_GROUP_NAV_ITEMS.at(-1)!,
   ];
 }
@@ -223,9 +211,17 @@ export function resolveNavItem(
   groupId: string | null,
 ): { href: string; active: boolean } {
   if ("href" in item) {
+    // Branch pages and their camps live under Groups (D90).
+    const underGroups =
+      item.href === "/groups" &&
+      (pathname.startsWith("/admin/branches") ||
+        pathname.startsWith("/admin/events"));
     return {
       href: item.href,
-      active: pathname === item.href || pathname.startsWith(item.href + "/"),
+      active:
+        underGroups ||
+        pathname === item.href ||
+        pathname.startsWith(item.href + "/"),
     };
   }
   const href = groupId ? groupHref(groupId, item.sub) : "/groups";

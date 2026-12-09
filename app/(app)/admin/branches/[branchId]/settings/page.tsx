@@ -22,7 +22,7 @@ export default async function BranchSettingsPage({
   const { supabase, me, isOrganiser } = await requireSteward();
   const tree = await loadStewardTree(supabase);
   const branch = tree.find((b) => b.id === branchId);
-  if (!branch) redirect("/admin/branches");
+  if (!branch) redirect("/groups");
 
   const { data: stewardRows } = await q(
     "branch.stewards",

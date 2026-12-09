@@ -17,7 +17,7 @@ export default async function NewSeriesPage({
   const { branch: branchId } = await searchParams;
   const { supabase, timezone } = await requireSteward();
   const branch = branchOption(await loadStewardTree(supabase), branchId);
-  if (!branch) redirect("/admin/branches");
+  if (!branch) redirect("/groups");
 
   return (
     <Screen>

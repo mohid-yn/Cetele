@@ -7,6 +7,12 @@ describe("isAdminZone", () => {
     assert.equal(isAdminZone("/admin", false), true);
     assert.equal(isAdminZone("/admin/organisers", false), true);
   });
+
+  it("leaves branches and their events to Groups (D90)", () => {
+    assert.equal(isAdminZone("/admin/branches/abc", true), false);
+    assert.equal(isAdminZone("/admin/events/new", true), false);
+    assert.equal(isAdminZone("/admin/events/series/abc", false), false);
+  });
   it("holds every /programme screen for an organiser", () => {
     assert.equal(isAdminZone("/programme", true), true);
     assert.equal(isAdminZone("/programme/abc/progress", true), true);

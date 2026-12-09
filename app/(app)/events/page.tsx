@@ -59,7 +59,7 @@ export default async function EventsPage() {
           label: `Post to ${tops[0].name}`,
         }
       : tops.length > 1
-        ? { href: "/admin/branches", label: "Post an event" }
+        ? { href: "/groups", label: "Post an event" }
         : null;
   const camps = events.filter((e) => e.kind === "camp");
   const halaqahs = events.filter((e) => e.kind !== "camp");

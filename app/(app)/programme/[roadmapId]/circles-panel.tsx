@@ -135,10 +135,10 @@ export function CirclesPanel({
         <p className="mt-2 text-sm text-muted-foreground">
           To add a whole branch, open it in{" "}
           <Link
-            href="/admin/branches"
+            href="/groups"
             className="font-medium text-primary underline-offset-4 hover:underline"
           >
-            Branches
+            Groups
           </Link>{" "}
           and add the roadmap there. Every circle inside follows, including
           circles that join later.

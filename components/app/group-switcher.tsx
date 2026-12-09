@@ -219,7 +219,7 @@ export function GroupSwitcher({
           <MenuHeading>You run</MenuHeading>
           {isOrganiser ? (
             <PlaceLink
-              href="/admin/branches"
+              href="/groups"
               name="All branches"
               onPick={() => setOpen(false)}
             />

@@ -24,7 +24,9 @@ export function NewBranchButton({
     <>
       <Button
         size="sm"
-        variant={parentId ? "tonal" : "accent"}
+        // Tonal everywhere: on Groups (D90) it sits beside New group, and
+        // orange is kept for one primary action per screen.
+        variant="tonal"
         onClick={() => {
           setName("");
           setOpen(true);

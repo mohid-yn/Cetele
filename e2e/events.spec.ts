@@ -54,7 +54,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test("an organiser builds a branch tree", async () => {
-  await organiser.goto("/admin/branches");
+  await organiser.goto("/groups");
   await organiser.getByRole("button", { name: "New organisation" }).click();
   await organiser.fill("#branch-name", ORG);
   await organiser.getByRole("button", { name: "Create", exact: true }).click();
@@ -87,7 +87,7 @@ test("a circle asks to join, and the organiser approves it", async () => {
 
   // Branches are folders (D85): the organisation says one is waiting inside it,
   // and the city, opened from inside, shows the request.
-  await organiser.goto("/admin/branches");
+  await organiser.goto("/groups");
   await organiser
     .getByRole("link", { name: new RegExp(`${ORG}.*1 waiting`) })
     .click();

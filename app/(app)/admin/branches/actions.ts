@@ -26,6 +26,8 @@ async function relay(
   // Every branch screen, its settings included: a rename or a new steward shows
   // on the branch, its parent and the home list alike (D85).
   revalidatePath("/admin/branches", "layout");
+  // The top branches are listed on Groups (D90).
+  revalidatePath("/groups");
   return { error: null };
 }
 
@@ -44,7 +46,7 @@ export async function createBranch(
   );
   await signOutIfStaleSession(error);
   if (error) return { error: error.message };
-  revalidatePath("/admin/branches");
+  revalidatePath("/groups");
   redirect(`/admin/branches/${data}`);
 }
 
@@ -66,7 +68,7 @@ export async function deleteBranch(
     ["/admin/branches"],
   );
   if (res.error) return res;
-  redirect(parentId ? `/admin/branches/${parentId}` : "/admin/branches");
+  redirect(parentId ? `/admin/branches/${parentId}` : "/groups");
 }
 
 export async function appointSteward(branchId: string, email: string) {

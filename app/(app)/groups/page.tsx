@@ -2,19 +2,19 @@ import Link from "next/link";
 import { Card, buttonVariants } from "@/components/ui";
 import { PageHeader } from "@/components/app/page-header";
 import { SectionHeading } from "@/components/app/section-heading";
-import {
-  BranchesIcon,
-  ChevronRightIcon,
-  UsersIcon,
-} from "@/components/app/icons";
+import { UsersIcon } from "@/components/app/icons";
 import { createClient } from "@/lib/supabase/server";
 import { q } from "@/lib/db-log";
 import { groupHref } from "@/lib/group-href";
 import { NewGroupButton } from "./new-group";
 import { JoinByCode } from "./join-by-code";
+import { YourBranches, type LedCamp } from "./your-branches";
+import type { TreeBranch } from "../admin/steward";
 
 /**
- * Groups home — the Drive-style "My Drive" for circles (D26). First screen
+ * Groups home — the Drive-style "My Drive" for circles (D26), and since D90
+ * the one home for the BRANCHES someone runs too (they had a screen of their
+ * own, which listed the same places twice). First screen
  * served from the real database (M1): your memberships, grouped by role.
  * Manage (M2) sets the active-group cookie and opens the real manage screen;
  * invite links live there (D34/D35 — per-invite codes, not a group code).
@@ -24,7 +24,7 @@ export default async function GroupsHomePage() {
   const { data } = await supabase.auth.getClaims();
   const me = data?.claims.sub;
 
-  const [{ data: rows }, { data: running }, { data: viewer }] =
+  const [{ data: rows }, { data: running }, { data: viewer }, { data: led }] =
     await Promise.all([
       q(
         "groups.memberships (mine + counts)",
@@ -48,40 +48,28 @@ export default async function GroupsHomePage() {
           .eq("id", me ?? "")
           .maybeSingle(),
       ),
+      // "Coming up": the next camps in places this person runs.
+      q("groups.events_i_lead", supabase.rpc("events_i_lead")),
     ]);
 
   const isSuperAdmin = viewer?.is_super_admin ?? false;
-  const tops = (running ?? []).filter((b) => b.depth === 0 && b.live);
-
-  // An organiser runs every branch; the switcher calls that "All branches".
-  const runs = isSuperAdmin
-    ? [{ id: null as string | null, name: "All branches" }]
-    : tops.map((b) => ({ id: b.id as string | null, name: b.name }));
-  const youRun = runs.length > 0 && (
-    <section className="w-full">
-      <SectionHeading>You run</SectionHeading>
-      <ul className="flex flex-col gap-2">
-        {runs.map((b) => (
-          <li key={b.id ?? "all"}>
-            <Link
-              href={b.id ? `/admin/branches/${b.id}` : "/admin/branches"}
-              className="flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2 transition-colors hover:bg-surface-hover"
-            >
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-100 text-primary-800">
-                <BranchesIcon aria-hidden className="size-5" />
-              </span>
-              <span className="min-w-0 flex-1 font-semibold wrap-anywhere text-foreground">
-                {b.name}
-              </span>
-              <ChevronRightIcon
-                aria-hidden
-                className="size-5 shrink-0 text-muted-foreground"
-              />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+  const tree: TreeBranch[] = (running ?? []).map((b) => ({
+    id: b.id,
+    parentId: b.parent_id,
+    name: b.name,
+    depth: b.depth,
+    circles: b.circles,
+    pending: b.pending,
+    direct: b.direct,
+    archived: b.archived,
+    live: b.live,
+  }));
+  const camps: LedCamp[] = (led ?? [])
+    .filter((e) => e.kind === "camp" && e.status !== "cancelled")
+    .slice(0, 3);
+  const runsAnything = isSuperAdmin || tree.length > 0;
+  const branches = runsAnything && (
+    <YourBranches tree={tree} camps={camps} isOrganiser={isSuperAdmin} />
   );
 
   const mine = (rows ?? []).filter((r) => r.groups != null);
@@ -137,16 +125,14 @@ export default async function GroupsHomePage() {
   // it welcomes rather than showing an empty list.
   const noGroups = mine.length === 0;
 
-  if (noGroups) {
+  // Someone who runs branches has a page to show even with no circle, so only
+  // a plain member with none gets the front-door welcome.
+  if (noGroups && !runsAnything) {
     return (
       <div className="flex flex-1 flex-col justify-center gap-6 px-5 py-8">
-        {youRun && <div className="mx-auto w-full max-w-sm">{youRun}</div>}
         <div className="text-center">
           <h1 className="font-display text-2xl font-bold text-foreground">
-            {/* An administrator has not FAILED to make a circle — being in none
-                is the role. Telling them to start their first one was the app
-                mistaking them for a new member. */}
-            {isSuperAdmin ? "Your own circles" : "Start your first circle"}
+            Start your first circle
           </h1>
           <p className="mx-auto mt-2 max-w-sm text-sm text-balance text-muted-foreground">
             Cetele is built around a circle, a small group that keeps a shared
@@ -184,54 +170,77 @@ export default async function GroupsHomePage() {
     <div className="flex flex-col gap-6 px-5 pt-6 pb-8 lg:px-8">
       <PageHeader
         title="Groups"
-        subtitle="Circles you own or help run"
-        action={<NewGroupButton />}
+        subtitle={
+          runsAnything
+            ? "The branches you run and your circles"
+            : "Circles you own or help run"
+        }
+        action={noGroups ? undefined : <NewGroupButton />}
       />
 
-      {youRun}
+      {branches}
 
-      <section>
-        <SectionHeading>My groups ({owned.length})</SectionHeading>
-        {owned.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-            You don&rsquo;t own any groups yet. Create one, or you&rsquo;re a
-            member of the circles below.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {owned.map((r) => (
-              <li key={r.groups!.id}>
-                <GroupCard row={r} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {shared.length > 0 && (
+      {noGroups ? (
+        // An organiser is in no circle BY ROLE (D27): not a failure to start
+        // one, so this is a quiet offer, not the new-member welcome.
         <section>
-          <SectionHeading>Shared with me ({shared.length})</SectionHeading>
-          <ul className="flex flex-col gap-2">
-            {shared.map((r) => (
-              <li key={r.groups!.id}>
-                <GroupCard row={r} />
-              </li>
-            ))}
-          </ul>
+          <SectionHeading>Your circles</SectionHeading>
+          <Card className="flex flex-col gap-4 p-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <NewGroupButton />
+              <span className="text-xs text-muted-foreground">
+                Start a circle of your own, or join one with an invite.
+              </span>
+            </div>
+            <JoinByCode />
+          </Card>
         </section>
-      )}
+      ) : (
+        <>
+          <section>
+            <SectionHeading>My groups ({owned.length})</SectionHeading>
+            {owned.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+                You don&rsquo;t own any groups yet. Create one, or you&rsquo;re
+                a member of the circles below.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {owned.map((r) => (
+                  <li key={r.groups!.id}>
+                    <GroupCard row={r} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-      {memberOf.length > 0 && (
-        <section>
-          <SectionHeading>Member of ({memberOf.length})</SectionHeading>
-          <ul className="flex flex-col gap-2">
-            {memberOf.map((r) => (
-              <li key={r.groups!.id}>
-                <GroupCard row={r} />
-              </li>
-            ))}
-          </ul>
-        </section>
+          {shared.length > 0 && (
+            <section>
+              <SectionHeading>Shared with me ({shared.length})</SectionHeading>
+              <ul className="flex flex-col gap-2">
+                {shared.map((r) => (
+                  <li key={r.groups!.id}>
+                    <GroupCard row={r} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {memberOf.length > 0 && (
+            <section>
+              <SectionHeading>Member of ({memberOf.length})</SectionHeading>
+              <ul className="flex flex-col gap-2">
+                {memberOf.map((r) => (
+                  <li key={r.groups!.id}>
+                    <GroupCard row={r} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
       )}
     </div>
   );

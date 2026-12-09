@@ -18,6 +18,13 @@ export const ORGANISER_HINT_COOKIE = "cetele-organiser-hint";
  * an organiser.
  */
 export function isAdminZone(pathname: string, isOrganiser: boolean): boolean {
+  // Branches and what is posted in them live under Groups now (D90), so a
+  // branch page keeps the member's bar, with Groups lit, not the workspace's.
+  if (
+    matches(pathname, "/admin/branches") ||
+    matches(pathname, "/admin/events")
+  )
+    return false;
   if (matches(pathname, "/admin")) return true;
   return isOrganiser && matches(pathname, "/programme");
 }
