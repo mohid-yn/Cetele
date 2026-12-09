@@ -3,7 +3,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Badge, Button, Dialog } from "@/components/ui";
-import { PlusIcon } from "@/components/app/icons";
+import { FlagIcon } from "@/components/app/icons";
+import { tileClass } from "./tile";
 import { usePropState } from "@/lib/use-prop-state";
 import { setBranchOnRoadmap } from "@/app/(app)/programme/[roadmapId]/authoring-actions";
 
@@ -11,24 +12,35 @@ import { setBranchOnRoadmap } from "@/app/(app)/programme/[roadmapId]/authoring-
  * Assign roadmaps to THIS branch (D81, D82), from the branch's own page. The
  * same switch as the roadmap editor's "Who follows" tab, seen from the other
  * side, so an organiser can work from whichever end they are standing at.
+ *
+ * It is a TILE beside New camp and Weekly halaqah, not a link in a heading:
+ * as a small "+ Roadmap" it went unfound and organisers assigned circle by
+ * circle instead. It picks from EXISTING roadmaps; nothing is built per branch.
  */
 export function AssignRoadmap({
   branchId,
   branchName,
   circles,
   roadmaps: initial,
+  className,
 }: {
   branchId: string;
   branchName: string;
   /** Circles in this branch and every branch inside it. */
   circles: number;
   roadmaps: { id: string; name: string; published: boolean; here: boolean }[];
+  className?: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [roadmaps, setRoadmaps] = usePropState(initial);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const applied = roadmaps.filter((r) => r.here).length;
+  const hint =
+    applied === 0
+      ? "pick from existing, branch-wide"
+      : `${applied} applied here · change`;
 
   const toggle = async (id: string, next: boolean) => {
     setBusy(id);
@@ -50,13 +62,24 @@ export function AssignRoadmap({
 
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-        <PlusIcon aria-hidden className="size-4" /> Roadmap
-      </Button>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        className={tileClass("quiet", className)}
+      >
+        <span className="flex items-center gap-1 text-sm font-bold">
+          <FlagIcon aria-hidden className="size-4" />
+          Add roadmap
+        </span>
+        <span className="text-xs font-medium text-muted-foreground">
+          {hint}
+        </span>
+      </button>
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
-        title={`Add a roadmap to ${branchName}`}
+        title={`Roadmaps for ${branchName}`}
         description={`All ${circles} ${circles === 1 ? "circle" : "circles"} here follow it, and any circle that joins later.`}
         footer={
           <Button variant="primary" onClick={() => setOpen(false)}>

@@ -3,7 +3,6 @@ import { Badge, Card } from "@/components/ui";
 import { SectionHeading } from "@/components/app/section-heading";
 import { ChevronRightIcon } from "@/components/app/icons";
 import { clock, formatWhen, WEEKDAY_NAMES } from "@/lib/events";
-import { AssignRoadmap } from "./assign-roadmap";
 
 export type ReachItem = {
   kind: "roadmap" | "series" | "camp";
@@ -25,23 +24,15 @@ export type ReachItem = {
  * badged row by row: it is one quiet line at the foot ("Also here from Youth
  * Nexus: Summer Camp"), because it is context, not something to act on here.
  *
- * Roadmaps are placed from here (owner's choice A, 2026-11-07): an organiser
- * adds one to this branch the way a steward posts a camp, by being in the place.
+ * Roadmaps are placed from the "Add roadmap" tile at the top of the page,
+ * beside New camp and Weekly halaqah; this list only shows what is here.
  */
 export function HappeningHere({
-  branchId,
-  branchName,
   circles,
   items,
-  isOrganiser,
-  roadmaps,
 }: {
-  branchId: string;
-  branchName: string;
   circles: number;
   items: ReachItem[];
-  isOrganiser: boolean;
-  roadmaps: { id: string; name: string; published: boolean; here: boolean }[];
 }) {
   const own = items.filter((i) => !i.inherited);
   const camps = own
@@ -62,20 +53,7 @@ export function HappeningHere({
 
   return (
     <section>
-      <SectionHeading
-        action={
-          isOrganiser ? (
-            <AssignRoadmap
-              branchId={branchId}
-              branchName={branchName}
-              circles={circles}
-              roadmaps={roadmaps}
-            />
-          ) : undefined
-        }
-      >
-        Happening here
-      </SectionHeading>
+      <SectionHeading>Happening here</SectionHeading>
       <Card className="overflow-hidden">
         {rows.length > 0 ? (
           <ul className="flex flex-col divide-y divide-border">

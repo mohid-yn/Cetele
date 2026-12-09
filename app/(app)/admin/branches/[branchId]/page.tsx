@@ -4,10 +4,11 @@ import { Screen } from "@/components/ui";
 import { ArrowLeftIcon, PlusIcon, SettingsIcon } from "@/components/app/icons";
 import { q } from "@/lib/db-log";
 import { subtreeCircleCounts } from "@/lib/reach";
-import { cn } from "@/lib/utils";
 import { loadStewardTree, requireSteward } from "../../steward";
 import { BranchDetail } from "./branch-detail";
 import { HappeningHere, type ReachItem } from "./happening-here";
+import { AssignRoadmap } from "./assign-roadmap";
+import { tileClass, type TileTone } from "./tile";
 import { ArchivedList } from "../archived-list";
 import { RestoreBranchButton } from "./restore-branch";
 import { branchDestinations } from "../destinations";
@@ -88,6 +89,12 @@ export default async function BranchPage({
   const assignedHere = new Set(
     reach.filter((r) => r.kind === "roadmap" && !r.inherited).map((r) => r.id),
   );
+  const roadmapChoices = (roadmapRows ?? []).map((r) => ({
+    id: r.id,
+    name: r.name,
+    published: r.published,
+    here: assignedHere.has(r.id),
+  }));
   const reaches = `reaches ${circles} ${circles === 1 ? "circle" : "circles"}`;
 
   return (
@@ -140,7 +147,7 @@ export default async function BranchPage({
       )}
 
       {branch.live && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <CreateTile
             href={`/admin/events/new?branch=${branchId}`}
             label="New camp"
@@ -153,6 +160,17 @@ export default async function BranchPage({
             hint={reaches}
             tone="primary"
           />
+          {/* Organisers only (D81): apply an existing roadmap to every circle
+              here. Full width on a phone, a third column from sm up. */}
+          {isOrganiser && (
+            <AssignRoadmap
+              branchId={branch.id}
+              branchName={branch.name}
+              circles={circles}
+              roadmaps={roadmapChoices}
+              className="col-span-2 sm:col-span-1"
+            />
+          )}
         </div>
       )}
 
@@ -171,21 +189,7 @@ export default async function BranchPage({
           pending: c.pending,
         }))}
         destinations={destinations}
-        happening={
-          <HappeningHere
-            branchId={branch.id}
-            branchName={branch.name}
-            circles={circles}
-            items={reach}
-            isOrganiser={isOrganiser}
-            roadmaps={(roadmapRows ?? []).map((r) => ({
-              id: r.id,
-              name: r.name,
-              published: r.published,
-              here: assignedHere.has(r.id),
-            }))}
-          />
-        }
+        happening={<HappeningHere circles={circles} items={reach} />}
       />
 
       <ArchivedList branches={archivedChildren} />
@@ -202,18 +206,10 @@ function CreateTile({
   href: string;
   label: string;
   hint: string;
-  tone: "accent" | "primary";
+  tone: TileTone;
 }) {
   return (
-    <Link
-      href={href}
-      className={cn(
-        "flex min-h-16 flex-col justify-center gap-0.5 rounded-2xl px-4 py-3 transition-colors duration-[var(--duration-fast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        tone === "accent"
-          ? "bg-accent text-accent-foreground hover:bg-accent-hover"
-          : "bg-primary-100 text-primary-800 hover:bg-primary-200",
-      )}
-    >
+    <Link href={href} className={tileClass(tone)}>
       <span className="flex items-center gap-1 text-sm font-bold">
         <PlusIcon aria-hidden className="size-4" />
         {label}
