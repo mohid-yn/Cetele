@@ -98,9 +98,13 @@ export async function vote(
   return { data: await loadPolls(eventId), error: null };
 }
 
+/**
+ * Every poll is a plain question: the Topic/Food/Activity picker added nothing
+ * (owner, 2026-12-09). `polls.kind` stays in the schema for existing rows;
+ * new ones are written as 'other'.
+ */
 export async function createPoll(
   eventId: string,
-  kind: string,
   question: string,
   options: string[],
 ): Promise<Result<PollRow[]>> {
@@ -109,7 +113,7 @@ export async function createPoll(
     "rpc.create_poll",
     supabase.rpc("create_poll", {
       p_event: eventId,
-      p_kind: kind,
+      p_kind: "other",
       p_question: question,
       p_options: options,
     }),

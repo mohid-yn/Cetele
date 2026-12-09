@@ -275,15 +275,6 @@ export const WEEKDAY_NAMES = [
   "Saturday",
 ] as const;
 
-/** Poll kinds as the member reads them. */
-export const POLL_KINDS = {
-  topic: "Topic",
-  food: "Food",
-  activity: "Activity",
-  other: "Poll",
-} as const;
-export type PollKind = keyof typeof POLL_KINDS;
-
 /** A `my_upcoming_events` row, as PostgREST returns it. */
 export type UpcomingRow = {
   id: string;

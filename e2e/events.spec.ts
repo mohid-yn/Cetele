@@ -189,7 +189,6 @@ test("a weekly halaqah: Today asks for a vote, and questions are anonymous", asy
   const sessionUrl = organiser.url();
 
   await organiser.getByRole("button", { name: "New poll" }).click();
-  await organiser.getByRole("tab", { name: "Food" }).click();
   await organiser.fill("#poll-question", "What should we eat?");
   await organiser.getByLabel("Option 1").fill("Pizza");
   await organiser.getByLabel("Option 2").fill("Curry");

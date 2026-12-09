@@ -25,7 +25,6 @@ import {
   QuestionIcon,
 } from "@/components/app/icons";
 import { SectionHeading } from "@/components/app/section-heading";
-import { Segmented } from "@/components/app/segmented";
 import { RsvpButtons } from "@/components/app/event-rsvp";
 import { cn } from "@/lib/utils";
 import { useAction } from "@/lib/use-action";
@@ -34,12 +33,10 @@ import {
   formatMoment,
   formatWhen,
   needsZoneLabel,
-  POLL_KINDS,
   repliesOpen,
   zoneCity,
   campDays,
   scheduleByDay,
-  type PollKind,
   type RsvpStatus,
   type ScheduleRow,
 } from "@/lib/events";
@@ -509,10 +506,8 @@ function Polls({
       {creating && (
         <NewPoll
           onCancel={() => setCreating(false)}
-          onCreate={async (kind, question, options) => {
-            await run("new", () =>
-              createPoll(eventId, kind, question, options),
-            );
+          onCreate={async (question, options) => {
+            await run("new", () => createPoll(eventId, question, options));
             setCreating(false);
           }}
           pending={busy === "new"}
@@ -529,12 +524,7 @@ function Polls({
             <Card key={p.pollId} className="flex flex-col gap-3 p-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <Badge variant="neutral" size="sm">
-                    {POLL_KINDS[p.kind as PollKind] ?? "Poll"}
-                  </Badge>
-                  <p className="mt-1.5 font-medium text-foreground">
-                    {p.question}
-                  </p>
+                  <p className="font-medium text-foreground">{p.question}</p>
                 </div>
                 {canLead && (
                   <Button
@@ -617,8 +607,7 @@ function Polls({
         })}
         {polls.length === 0 && !creating && (
           <p className="text-sm text-muted-foreground">
-            No polls yet. Ask what people want: the topic, the food, the
-            activity.
+            No polls yet. Ask the group something before the session.
           </p>
         )}
       </div>
@@ -636,41 +625,22 @@ function NewPoll({
   onCancel,
   pending,
 }: {
-  onCreate: (
-    kind: PollKind,
-    question: string,
-    options: string[],
-  ) => Promise<void>;
+  onCreate: (question: string, options: string[]) => Promise<void>;
   onCancel: () => void;
   pending: boolean;
 }) {
-  const [kind, setKind] = React.useState<PollKind>("topic");
   const [question, setQuestion] = React.useState("");
   const [options, setOptions] = React.useState(["", ""]);
   const filled = options.filter((o) => o.trim()).length;
-  const placeholders: Record<PollKind, string> = {
-    topic: "What should we cover next week?",
-    food: "What should we eat?",
-    activity: "What should we do after?",
-    other: "Your question",
-  };
 
   return (
     <Card className="mb-3 flex flex-col gap-3 p-4">
-      <Segmented<PollKind>
-        options={(Object.keys(POLL_KINDS) as PollKind[]).map((k) => ({
-          value: k,
-          label: POLL_KINDS[k],
-        }))}
-        value={kind}
-        onChange={setKind}
-      />
       <Field label="Question" htmlFor="poll-question">
         <Input
           id="poll-question"
           value={question}
           maxLength={200}
-          placeholder={placeholders[kind]}
+          placeholder="What should we cover next week?"
           onChange={(e) => setQuestion(e.target.value)}
         />
       </Field>
@@ -711,7 +681,7 @@ function NewPoll({
         <Button
           size="sm"
           disabled={pending || !question.trim() || filled < 2}
-          onClick={() => void onCreate(kind, question, options)}
+          onClick={() => void onCreate(question, options)}
         >
           {pending ? "Posting…" : "Post poll"}
         </Button>
