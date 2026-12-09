@@ -126,8 +126,8 @@ export function GoalClient({ initial }: { initial: GoalSnapshot }) {
     // left, the counter in its own column on the right, held in view while
     // the left scrolls. The wrappers are `contents` below lg so `order` can
     // interleave their children into the phone's single column.
-    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-x-12 xl:gap-x-16">
-      <div className="contents lg:flex lg:flex-col lg:gap-6">
+    <div className="flex flex-col gap-6 lg:grid lg:flex-1 lg:grid-cols-2 lg:content-center lg:items-center lg:gap-x-12 xl:gap-x-20">
+      <div className="contents lg:flex lg:flex-col lg:gap-8">
         <header className="order-1 flex flex-col gap-2 lg:order-none">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="primary" size="sm">
@@ -142,22 +142,22 @@ export function GoalClient({ initial }: { initial: GoalSnapshot }) {
               </Badge>
             )}
           </div>
-          <h1 className="font-display text-3xl font-bold wrap-anywhere text-foreground">
+          <h1 className="font-display text-3xl font-bold text-balance wrap-anywhere text-foreground lg:text-5xl xl:text-6xl">
             {goal.title}
           </h1>
           {goal.details && (
-            <p className="text-sm whitespace-pre-line text-muted-foreground">
+            <p className="max-w-prose text-sm whitespace-pre-line text-muted-foreground lg:text-base">
               {goal.details}
             </p>
           )}
         </header>
 
-        <Card className="order-2 flex flex-col gap-3 p-5 lg:order-none lg:p-6">
+        <Card className="order-2 flex flex-col gap-3 p-5 lg:order-none lg:gap-4 lg:p-8">
           <p className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-display text-4xl font-bold text-foreground tabular-nums">
+            <span className="font-display text-4xl font-bold text-foreground tabular-nums lg:text-6xl">
               {formatCount(total)}
             </span>
-            <span className="text-sm text-muted-foreground tabular-nums">
+            <span className="text-sm text-muted-foreground tabular-nums lg:text-lg">
               of {formatCount(goal.target)}
             </span>
           </p>
@@ -167,7 +167,7 @@ export function GoalClient({ initial }: { initial: GoalSnapshot }) {
             tone={reached ? "success" : undefined}
             aria-label={`${pct}% of the goal`}
           />
-          <p className="text-xs text-muted-foreground tabular-nums">
+          <p className="text-xs text-muted-foreground tabular-nums lg:text-sm">
             {pct}% · {goal.people} {goal.people === 1 ? "person" : "people"}
             {!reached && ` · ${formatCount(left)} to go`}
             {goal.deadline && ` · aim ${formatDeadline(goal.deadline)}`}
@@ -206,7 +206,7 @@ export function GoalClient({ initial }: { initial: GoalSnapshot }) {
         )}
       </div>
 
-      <div className="contents lg:sticky lg:top-8 lg:flex lg:flex-col lg:gap-4">
+      <div className="contents lg:flex lg:flex-col lg:gap-4">
         <div className="order-3 lg:order-none">
           {goal.closed ? (
             <p className="rounded-2xl bg-success-100 px-4 py-3 text-center text-sm font-medium text-success-800">
@@ -217,25 +217,28 @@ export function GoalClient({ initial }: { initial: GoalSnapshot }) {
           ) : goal.signedIn ? (
             <section
               aria-label="Add to the goal"
-              className="flex flex-col items-center gap-3 lg:rounded-xl lg:border lg:border-border lg:bg-card lg:py-10"
+              className="flex flex-col items-center gap-3 lg:min-h-[min(72dvh,46rem)] lg:justify-center lg:gap-5 lg:rounded-xl lg:border lg:border-border lg:bg-card lg:p-10"
             >
               <motion.button
                 type="button"
                 onClick={tap}
                 whileTap={reduce ? undefined : { scale: 0.96 }}
-                className="grid size-48 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-ring lg:size-56"
+                className="grid size-48 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-ring lg:size-[clamp(15rem,42dvh,26rem)]"
                 aria-label={`Add one. You have added ${formatCount(mine)}.`}
               >
                 <span className="flex flex-col items-center">
-                  <span className="font-display text-5xl font-bold tabular-nums">
+                  <span className="font-display text-5xl font-bold tabular-nums lg:text-7xl">
                     {formatCount(mine)}
                   </span>
-                  <span className="text-sm font-medium opacity-90">
+                  <span className="text-sm font-medium opacity-90 lg:text-base">
                     your part · tap
                   </span>
                 </span>
               </motion.button>
-              <p className="text-xs text-muted-foreground" aria-live="polite">
+              <p
+                className="text-xs text-muted-foreground lg:text-sm"
+                aria-live="polite"
+              >
                 {pending > 0 ? "Saving…" : "Saved"}
               </p>
             </section>

@@ -83,7 +83,7 @@ export default async function GoalPage({
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[36rem] flex-col gap-6 px-4 pt-6 pb-16 lg:max-w-5xl lg:px-8 lg:pt-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[36rem] flex-col gap-6 px-4 pt-6 pb-16 lg:max-w-[var(--container-page)] lg:px-10 lg:pt-8 lg:pb-12">
       <div className="flex items-center justify-between gap-3">
         <Link
           href="/"
