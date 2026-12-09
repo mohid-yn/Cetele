@@ -164,46 +164,6 @@ export default async function BranchPage({
         </div>
       )}
 
-      {branch.live && (
-        <div className="grid grid-cols-2 gap-2">
-          <CreateTile
-            href={`/admin/events/new?branch=${branchId}`}
-            label="New camp"
-            hint={reaches}
-            tone="accent"
-          />
-          <CreateTile
-            href={`/admin/events/series/new?branch=${branchId}`}
-            label="Weekly halaqah"
-            hint={reaches}
-            tone="primary"
-          />
-          <CreateTile
-            href={`/admin/events/khatm/new?branch=${branchId}`}
-            label="Group khatm"
-            hint="each reads a juz"
-            tone="quiet"
-          />
-          <CreateTile
-            href={`/admin/events/goal/new?branch=${branchId}`}
-            label="Dhikr goal"
-            hint="count to a target"
-            tone="quiet"
-          />
-          {/* Organisers only (D81): apply an existing roadmap to every circle
-              here. Full width, under the four things a branch posts. */}
-          {isOrganiser && (
-            <AssignRoadmap
-              branchId={branch.id}
-              branchName={branch.name}
-              circles={circles}
-              roadmaps={roadmapChoices}
-              className="col-span-2"
-            />
-          )}
-        </div>
-      )}
-
       <BranchDetail
         branch={{ id: branch.id, name: branch.name, parentId: branch.parentId }}
         subBranches={children.map((c) => ({
@@ -219,6 +179,47 @@ export default async function BranchPage({
           pending: c.pending,
         }))}
         destinations={destinations}
+        lead={
+          branch.live && (
+            <div className="grid grid-cols-2 gap-2">
+              <CreateTile
+                href={`/admin/events/new?branch=${branchId}`}
+                label="New camp"
+                hint={reaches}
+                tone="accent"
+              />
+              <CreateTile
+                href={`/admin/events/series/new?branch=${branchId}`}
+                label="Weekly halaqah"
+                hint={reaches}
+                tone="primary"
+              />
+              <CreateTile
+                href={`/admin/events/khatm/new?branch=${branchId}`}
+                label="Group khatm"
+                hint="each reads a juz"
+                tone="quiet"
+              />
+              <CreateTile
+                href={`/admin/events/goal/new?branch=${branchId}`}
+                label="Dhikr goal"
+                hint="count to a target"
+                tone="quiet"
+              />
+              {/* Organisers only (D81): apply an existing roadmap to every circle
+              here. Full width, under the four things a branch posts. */}
+              {isOrganiser && (
+                <AssignRoadmap
+                  branchId={branch.id}
+                  branchName={branch.name}
+                  circles={circles}
+                  roadmaps={roadmapChoices}
+                  className="col-span-2"
+                />
+              )}
+            </div>
+          )
+        }
         happening={
           <HappeningHere
             branchId={branch.id}

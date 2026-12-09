@@ -21,7 +21,7 @@ export default async function NewCampPage({
   if (!branch) redirect("/groups");
 
   return (
-    <Screen>
+    <Screen width="form">
       <BackLink href={`/admin/branches/${branch.id}`} label={branch.name} />
       <FormHeader title="New camp" branch={branch} />
       <CampForm branch={branch} initial={null} defaultZone={timezone} />

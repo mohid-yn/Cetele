@@ -41,7 +41,7 @@ export default async function EditCampPage({
   if (!branch) notFound();
 
   return (
-    <Screen>
+    <Screen width="form">
       <BackLink href={`/admin/branches/${branch.id}`} label={branch.name} />
       <PageHeader
         eyebrow={`Camp · ${branch.name}`}

@@ -124,155 +124,174 @@ export function EventDetailClient({
 
   return (
     <Screen>
-      <div className="flex flex-col gap-3">
-        <Link
-          href={back.href}
-          className="inline-flex w-fit items-center gap-1 text-sm font-medium text-primary"
-        >
-          <ArrowLeftIcon aria-hidden className="size-4" /> {back.label}
-        </Link>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge
-            variant={event.kind === "camp" ? "accent" : "primary"}
-            size="sm"
-          >
-            {event.kind === "camp" ? "Camp" : "Halaqah"}
-          </Badge>
-          <span className="text-xs font-medium text-muted-foreground">
-            {event.branchName}
-          </span>
-          {cancelled && (
-            <Badge variant="danger" size="sm">
-              Cancelled
-            </Badge>
+      {/* Desktop: the event reads in a column of its own measure, and the
+          organiser tools sit beside it instead of under a full-width page.
+          A phone keeps one column with the tools last. */}
+      <div
+        className={cn(
+          "flex flex-col gap-6",
+          event.canSteward
+            ? "lg:max-w-3xl xl:grid xl:max-w-none xl:grid-cols-[minmax(0,48rem)_minmax(0,22rem)] xl:items-start xl:gap-x-12"
+            : "lg:max-w-3xl",
+        )}
+      >
+        <div className="flex min-w-0 flex-col gap-6">
+          <div className="flex flex-col gap-3">
+            <Link
+              href={back.href}
+              className="inline-flex w-fit items-center gap-1 text-sm font-medium text-primary"
+            >
+              <ArrowLeftIcon aria-hidden className="size-4" /> {back.label}
+            </Link>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge
+                variant={event.kind === "camp" ? "accent" : "primary"}
+                size="sm"
+              >
+                {event.kind === "camp" ? "Camp" : "Halaqah"}
+              </Badge>
+              <span className="text-xs font-medium text-muted-foreground">
+                {event.branchName}
+              </span>
+              {cancelled && (
+                <Badge variant="danger" size="sm">
+                  Cancelled
+                </Badge>
+              )}
+              {event.status === "draft" && (
+                <Badge variant="warning" size="sm">
+                  Draft, only leaders can see it
+                </Badge>
+              )}
+            </div>
+            <h1
+              className={cn(
+                "font-display text-2xl font-bold",
+                cancelled
+                  ? "text-muted-foreground line-through"
+                  : "text-foreground",
+              )}
+            >
+              {event.title}
+            </h1>
+            <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <CalendarIcon aria-hidden className="size-4 shrink-0" />
+                {formatWhen(event.startsAt, event.endsAt, event.timezone)}
+                {needsZoneLabel(event.startsAt, event.timezone, viewerZone) &&
+                  ` (${zoneCity(event.timezone)} time)`}
+              </span>
+              {event.venue && (
+                <span className="flex items-center gap-1.5">
+                  <PinIcon aria-hidden className="size-4 shrink-0" />
+                  {event.venue}
+                </span>
+              )}
+              {event.kind === "camp" && (
+                <span className="flex items-center gap-1.5">
+                  <GiftIcon aria-hidden className="size-4 shrink-0" />
+                  {event.cost || "Free"}
+                </span>
+              )}
+            </div>
+            {event.details && (
+              <p className="text-sm whitespace-pre-line text-foreground">
+                {event.details}
+              </p>
+            )}
+          </div>
+
+          {!cancelled && event.status !== "draft" && (
+            <section>
+              <SectionHeading
+                action={
+                  <span>
+                    <span className="font-semibold text-foreground tabular-nums">
+                      {counts.going}
+                    </span>{" "}
+                    going
+                    {counts.maybe > 0 && ` · ${counts.maybe} maybe`}
+                    {event.capacity != null &&
+                      ` · ${Math.max(0, event.capacity - counts.going)} places left`}
+                  </span>
+                }
+              >
+                Are you coming?
+              </SectionHeading>
+              {open ? (
+                <RsvpButtons
+                  eventId={event.id}
+                  value={counts.status}
+                  full={full}
+                  size="md"
+                  onChange={(next, prev) =>
+                    setCounts((c) => ({
+                      status: next,
+                      going:
+                        c.going +
+                        (next === "going" ? 1 : 0) -
+                        (prev === "going" ? 1 : 0),
+                      maybe:
+                        c.maybe +
+                        (next === "maybe" ? 1 : 0) -
+                        (prev === "maybe" ? 1 : 0),
+                    }))
+                  }
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {counts.status
+                    ? `Replies have closed. You said ${counts.status === "no" ? "you can't make it" : counts.status}.`
+                    : "Replies have closed."}
+                </p>
+              )}
+              {event.kind === "camp" &&
+                open &&
+                (counts.status === "going" || counts.status === "maybe") && (
+                  <RsvpNote
+                    eventId={event.id}
+                    status={counts.status}
+                    initial={event.myNote}
+                  />
+                )}
+              {event.rsvpClosesAt && open && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Replies close{" "}
+                  {formatMoment(event.rsvpClosesAt, event.timezone)}.
+                </p>
+              )}
+            </section>
           )}
-          {event.status === "draft" && (
-            <Badge variant="warning" size="sm">
-              Draft, only leaders can see it
-            </Badge>
+
+          {event.kind === "camp" && <CampInfo event={event} />}
+
+          {event.status !== "draft" && (
+            <Polls
+              eventId={event.id}
+              initial={initialPolls}
+              canLead={event.canLead && !ended}
+              live={event.status === "published"}
+              now={now}
+            />
+          )}
+
+          {/* Questions are for a session someone leads, not a camp. */}
+          {event.status !== "draft" && event.kind === "halaqah" && (
+            <Questions
+              eventId={event.id}
+              initial={initialQuestions}
+              canLead={event.canLead}
+              canAsk={event.status === "published" && !ended}
+            />
           )}
         </div>
-        <h1
-          className={cn(
-            "font-display text-2xl font-bold",
-            cancelled
-              ? "text-muted-foreground line-through"
-              : "text-foreground",
-          )}
-        >
-          {event.title}
-        </h1>
-        <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <CalendarIcon aria-hidden className="size-4 shrink-0" />
-            {formatWhen(event.startsAt, event.endsAt, event.timezone)}
-            {needsZoneLabel(event.startsAt, event.timezone, viewerZone) &&
-              ` (${zoneCity(event.timezone)} time)`}
-          </span>
-          {event.venue && (
-            <span className="flex items-center gap-1.5">
-              <PinIcon aria-hidden className="size-4 shrink-0" />
-              {event.venue}
-            </span>
-          )}
-          {event.kind === "camp" && (
-            <span className="flex items-center gap-1.5">
-              <GiftIcon aria-hidden className="size-4 shrink-0" />
-              {event.cost || "Free"}
-            </span>
-          )}
-        </div>
-        {event.details && (
-          <p className="text-sm whitespace-pre-line text-foreground">
-            {event.details}
-          </p>
+
+        {event.canSteward && (
+          <div className="xl:sticky xl:top-6">
+            <StewardTools event={event} attendees={attendees} />
+          </div>
         )}
       </div>
-
-      {!cancelled && event.status !== "draft" && (
-        <section>
-          <SectionHeading
-            action={
-              <span>
-                <span className="font-semibold text-foreground tabular-nums">
-                  {counts.going}
-                </span>{" "}
-                going
-                {counts.maybe > 0 && ` · ${counts.maybe} maybe`}
-                {event.capacity != null &&
-                  ` · ${Math.max(0, event.capacity - counts.going)} places left`}
-              </span>
-            }
-          >
-            Are you coming?
-          </SectionHeading>
-          {open ? (
-            <RsvpButtons
-              eventId={event.id}
-              value={counts.status}
-              full={full}
-              size="md"
-              onChange={(next, prev) =>
-                setCounts((c) => ({
-                  status: next,
-                  going:
-                    c.going +
-                    (next === "going" ? 1 : 0) -
-                    (prev === "going" ? 1 : 0),
-                  maybe:
-                    c.maybe +
-                    (next === "maybe" ? 1 : 0) -
-                    (prev === "maybe" ? 1 : 0),
-                }))
-              }
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {counts.status
-                ? `Replies have closed. You said ${counts.status === "no" ? "you can't make it" : counts.status}.`
-                : "Replies have closed."}
-            </p>
-          )}
-          {event.kind === "camp" &&
-            open &&
-            (counts.status === "going" || counts.status === "maybe") && (
-              <RsvpNote
-                eventId={event.id}
-                status={counts.status}
-                initial={event.myNote}
-              />
-            )}
-          {event.rsvpClosesAt && open && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Replies close {formatMoment(event.rsvpClosesAt, event.timezone)}.
-            </p>
-          )}
-        </section>
-      )}
-
-      {event.kind === "camp" && <CampInfo event={event} />}
-
-      {event.status !== "draft" && (
-        <Polls
-          eventId={event.id}
-          initial={initialPolls}
-          canLead={event.canLead && !ended}
-          live={event.status === "published"}
-          now={now}
-        />
-      )}
-
-      {/* Questions are for a session someone leads, not a camp. */}
-      {event.status !== "draft" && event.kind === "halaqah" && (
-        <Questions
-          eventId={event.id}
-          initial={initialQuestions}
-          canLead={event.canLead}
-          canAsk={event.status === "published" && !ended}
-        />
-      )}
-
-      {event.canSteward && <StewardTools event={event} attendees={attendees} />}
     </Screen>
   );
 }

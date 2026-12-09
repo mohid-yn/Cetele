@@ -20,7 +20,7 @@ export default async function NewSeriesPage({
   if (!branch) redirect("/groups");
 
   return (
-    <Screen>
+    <Screen width="form">
       <BackLink href={`/admin/branches/${branch.id}`} label={branch.name} />
       <FormHeader title="Weekly halaqah" branch={branch} />
       <SeriesForm branch={branch} initial={null} defaultZone={timezone} />

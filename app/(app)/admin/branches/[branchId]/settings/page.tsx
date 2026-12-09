@@ -34,7 +34,7 @@ export default async function BranchSettingsPage({
   const canRehome = canDelete;
 
   return (
-    <Screen>
+    <Screen width="form">
       <Link
         href={`/admin/branches/${branchId}`}
         className="-ml-2 inline-flex min-h-11 w-fit items-center gap-1 px-2 text-sm font-medium text-muted-foreground hover:text-foreground"

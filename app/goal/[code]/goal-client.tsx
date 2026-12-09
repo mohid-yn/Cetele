@@ -122,130 +122,141 @@ export function GoalClient({ initial }: { initial: GoalSnapshot }) {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="primary" size="sm">
-            Dhikr goal
-          </Badge>
-          <span className="text-sm text-muted-foreground">
-            {goal.branchName}
-          </span>
-          {goal.closed && (
-            <Badge variant={reached ? "success" : "neutral"} size="sm">
-              {reached ? "Reached" : "Closed"}
+    // Phone: one column, counter under the total. Desktop: the goal on the
+    // left, the counter in its own column on the right, held in view while
+    // the left scrolls. The wrappers are `contents` below lg so `order` can
+    // interleave their children into the phone's single column.
+    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-x-12 xl:gap-x-16">
+      <div className="contents lg:flex lg:flex-col lg:gap-6">
+        <header className="order-1 flex flex-col gap-2 lg:order-none">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="primary" size="sm">
+              Dhikr goal
             </Badge>
-          )}
-        </div>
-        <h1 className="font-display text-3xl font-bold wrap-anywhere text-foreground">
-          {goal.title}
-        </h1>
-        {goal.details && (
-          <p className="text-sm whitespace-pre-line text-muted-foreground">
-            {goal.details}
-          </p>
-        )}
-      </header>
-
-      <Card className="flex flex-col gap-3 p-5">
-        <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-display text-4xl font-bold text-foreground tabular-nums">
-            {formatCount(total)}
-          </span>
-          <span className="text-sm text-muted-foreground tabular-nums">
-            of {formatCount(goal.target)}
-          </span>
-        </p>
-        <ProgressBar
-          value={total}
-          max={goal.target}
-          tone={reached ? "success" : undefined}
-          aria-label={`${pct}% of the goal`}
-        />
-        <p className="text-xs text-muted-foreground tabular-nums">
-          {pct}% · {goal.people} {goal.people === 1 ? "person" : "people"}
-          {!reached && ` · ${formatCount(left)} to go`}
-          {goal.deadline && ` · aim ${formatDeadline(goal.deadline)}`}
-        </p>
-      </Card>
-
-      {goal.closed ? (
-        <p className="rounded-2xl bg-success-100 px-4 py-3 text-center text-sm font-medium text-success-800">
-          {reached
-            ? "Goal reached. May it be accepted from everyone who took part."
-            : "This goal is closed."}
-        </p>
-      ) : goal.signedIn ? (
-        <section
-          aria-label="Add to the goal"
-          className="flex flex-col items-center gap-3"
-        >
-          <motion.button
-            type="button"
-            onClick={tap}
-            whileTap={reduce ? undefined : { scale: 0.96 }}
-            className="grid size-48 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-ring"
-            aria-label={`Add one. You have added ${formatCount(mine)}.`}
-          >
-            <span className="flex flex-col items-center">
-              <span className="font-display text-5xl font-bold tabular-nums">
-                {formatCount(mine)}
-              </span>
-              <span className="text-sm font-medium opacity-90">
-                your part · tap
-              </span>
+            <span className="text-sm text-muted-foreground">
+              {goal.branchName}
             </span>
-          </motion.button>
-          <p className="text-xs text-muted-foreground" aria-live="polite">
-            {pending > 0 ? "Saving…" : "Saved"}
+            {goal.closed && (
+              <Badge variant={reached ? "success" : "neutral"} size="sm">
+                {reached ? "Reached" : "Closed"}
+              </Badge>
+            )}
+          </div>
+          <h1 className="font-display text-3xl font-bold wrap-anywhere text-foreground">
+            {goal.title}
+          </h1>
+          {goal.details && (
+            <p className="text-sm whitespace-pre-line text-muted-foreground">
+              {goal.details}
+            </p>
+          )}
+        </header>
+
+        <Card className="order-2 flex flex-col gap-3 p-5 lg:order-none lg:p-6">
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="font-display text-4xl font-bold text-foreground tabular-nums">
+              {formatCount(total)}
+            </span>
+            <span className="text-sm text-muted-foreground tabular-nums">
+              of {formatCount(goal.target)}
+            </span>
           </p>
-        </section>
-      ) : (
-        <Card className="flex flex-col items-center gap-3 p-5 text-center">
-          <p className="text-sm text-foreground">
-            Sign in to add yours. Every tap counts towards the total.
+          <ProgressBar
+            value={total}
+            max={goal.target}
+            tone={reached ? "success" : undefined}
+            aria-label={`${pct}% of the goal`}
+          />
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {pct}% · {goal.people} {goal.people === 1 ? "person" : "people"}
+            {!reached && ` · ${formatCount(left)} to go`}
+            {goal.deadline && ` · aim ${formatDeadline(goal.deadline)}`}
           </p>
-          <Link
-            href={`/?next=${encodeURIComponent(`/goal/${goal.code}`)}`}
-            className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground hover:bg-accent-hover"
-          >
-            Sign in
-          </Link>
         </Card>
-      )}
 
-      <InlineAlert>{error}</InlineAlert>
+        <div className="order-5 flex justify-center lg:order-none lg:justify-start">
+          <ShareButton title={goal.title} />
+        </div>
 
-      <div className="flex justify-center">
-        <ShareButton title={goal.title} />
+        {goal.canManage && (
+          <Card className="order-6 flex flex-col gap-3 border-dashed p-4 lg:order-none">
+            <p className="text-sm font-semibold text-foreground">
+              For admins of {goal.branchName}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => void toggleClosed()}
+              >
+                {goal.closed ? "Reopen" : "Close it"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-danger"
+                disabled={busy}
+                onClick={() => setConfirmDelete(true)}
+              >
+                Delete
+              </Button>
+            </div>
+          </Card>
+        )}
       </div>
 
-      {goal.canManage && (
-        <Card className="flex flex-col gap-3 border-dashed p-4">
-          <p className="text-sm font-semibold text-foreground">
-            For admins of {goal.branchName}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={() => void toggleClosed()}
+      <div className="contents lg:sticky lg:top-8 lg:flex lg:flex-col lg:gap-4">
+        <div className="order-3 lg:order-none">
+          {goal.closed ? (
+            <p className="rounded-2xl bg-success-100 px-4 py-3 text-center text-sm font-medium text-success-800">
+              {reached
+                ? "Goal reached. May it be accepted from everyone who took part."
+                : "This goal is closed."}
+            </p>
+          ) : goal.signedIn ? (
+            <section
+              aria-label="Add to the goal"
+              className="flex flex-col items-center gap-3 lg:rounded-xl lg:border lg:border-border lg:bg-card lg:py-10"
             >
-              {goal.closed ? "Reopen" : "Close it"}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-danger"
-              disabled={busy}
-              onClick={() => setConfirmDelete(true)}
-            >
-              Delete
-            </Button>
-          </div>
-        </Card>
-      )}
+              <motion.button
+                type="button"
+                onClick={tap}
+                whileTap={reduce ? undefined : { scale: 0.96 }}
+                className="grid size-48 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-ring lg:size-56"
+                aria-label={`Add one. You have added ${formatCount(mine)}.`}
+              >
+                <span className="flex flex-col items-center">
+                  <span className="font-display text-5xl font-bold tabular-nums">
+                    {formatCount(mine)}
+                  </span>
+                  <span className="text-sm font-medium opacity-90">
+                    your part · tap
+                  </span>
+                </span>
+              </motion.button>
+              <p className="text-xs text-muted-foreground" aria-live="polite">
+                {pending > 0 ? "Saving…" : "Saved"}
+              </p>
+            </section>
+          ) : (
+            <Card className="flex flex-col items-center gap-3 p-5 text-center">
+              <p className="text-sm text-foreground">
+                Sign in to add yours. Every tap counts towards the total.
+              </p>
+              <Link
+                href={`/?next=${encodeURIComponent(`/goal/${goal.code}`)}`}
+                className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground hover:bg-accent-hover"
+              >
+                Sign in
+              </Link>
+            </Card>
+          )}
+        </div>
+        <div className="order-4 lg:order-none">
+          <InlineAlert>{error}</InlineAlert>
+        </div>
+      </div>
 
       <ConfirmDialog
         open={confirmDelete}

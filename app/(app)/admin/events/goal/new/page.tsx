@@ -17,7 +17,7 @@ export default async function NewGoalPage({
   if (!branch) redirect("/groups");
 
   return (
-    <Screen>
+    <Screen width="form">
       <BackLink href={`/admin/branches/${branch.id}`} label={branch.name} />
       <FormHeader title="Dhikr goal" branch={branch} />
       <GoalForm branchId={branch.id} />

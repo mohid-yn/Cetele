@@ -52,12 +52,15 @@ export function BranchDetail({
   branch,
   subBranches,
   circles,
+  lead,
   happening,
   destinations,
 }: {
   branch: { id: string; name: string; parentId: string | null };
   subBranches: Child[];
   circles: Circle[];
+  /** The branch's create tiles: first on a phone, top of the left column on desktop. */
+  lead?: React.ReactNode;
   happening: React.ReactNode;
   /** Other live branches the viewer runs, for moving a circle (D87). */
   destinations: Destination[];
@@ -71,170 +74,187 @@ export function BranchDetail({
 
   return (
     <>
-      {waiting.length > 0 && (
-        <section>
-          <SectionHeading>Waiting to join</SectionHeading>
-          <Card className="overflow-hidden">
-            <ul className="flex flex-col divide-y divide-border">
-              {waiting.map((c) => (
-                <li
-                  key={c.groupId}
-                  className="flex flex-wrap items-center gap-3 px-4 py-3"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">
-                      {c.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {c.members === 1 ? "1 member" : `${c.members} members`}
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={decide.pending}
-                      onClick={() =>
-                        void decide.run(() =>
-                          decideRequest(branch.id, c.groupId, false),
-                        )
-                      }
+      {/* Below xl: one column in the order someone running it needs (tiles,
+          waiting, happening, inside, circles). From xl (1280): what this branch DOES
+          on the left, what it's MADE OF on the right. The two wrappers are
+          `display: contents` below xl (at 1024 the right column was too narrow
+          for a circle row and its two buttons) so `order` can interleave them. */}
+      <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] xl:items-start xl:gap-x-12 2xl:gap-x-16">
+        <div className="contents xl:flex xl:flex-col xl:gap-6">
+          {lead && <div className="order-1 xl:order-none">{lead}</div>}
+          <div className="order-3 xl:order-none">{happening}</div>
+        </div>
+        <div className="contents xl:flex xl:flex-col xl:gap-6">
+          {waiting.length > 0 && (
+            <section className="order-2 xl:order-none">
+              <SectionHeading>Waiting to join</SectionHeading>
+              <Card className="overflow-hidden">
+                <ul className="flex flex-col divide-y divide-border">
+                  {waiting.map((c) => (
+                    <li
+                      key={c.groupId}
+                      className="flex flex-wrap items-center gap-3 px-4 py-3"
                     >
-                      Decline
-                    </Button>
-                    <Button
-                      size="sm"
-                      disabled={decide.pending}
-                      onClick={() =>
-                        void decide.run(() =>
-                          decideRequest(branch.id, c.groupId, true),
-                        )
-                      }
-                    >
-                      Approve
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Card>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Approving lets the circle see this branch&apos;s events, venues
-            included.
-          </p>
-          {decide.error && (
-            <p role="alert" className="mt-1 text-xs text-danger">
-              {decide.error}
-            </p>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-foreground">
+                          {c.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {c.members === 1
+                            ? "1 member"
+                            : `${c.members} members`}
+                        </p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={decide.pending}
+                          onClick={() =>
+                            void decide.run(() =>
+                              decideRequest(branch.id, c.groupId, false),
+                            )
+                          }
+                        >
+                          Decline
+                        </Button>
+                        <Button
+                          size="sm"
+                          disabled={decide.pending}
+                          onClick={() =>
+                            void decide.run(() =>
+                              decideRequest(branch.id, c.groupId, true),
+                            )
+                          }
+                        >
+                          Approve
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Approving lets the circle see this branch&apos;s events, venues
+                included.
+              </p>
+              {decide.error && (
+                <p role="alert" className="mt-1 text-xs text-danger">
+                  {decide.error}
+                </p>
+              )}
+            </section>
           )}
-        </section>
-      )}
 
-      {happening}
+          <section className="order-4 xl:order-none">
+            <SectionHeading
+              action={
+                <NewBranchButton
+                  parentId={branch.id}
+                  parentName={branch.name}
+                  label="Add"
+                />
+              }
+            >
+              Inside {branch.name}
+            </SectionHeading>
+            {subBranches.length > 0 ? (
+              <Card className="overflow-hidden">
+                <ul className="flex flex-col divide-y divide-border">
+                  {subBranches.map((c) => (
+                    <li key={c.id}>
+                      <Link
+                        href={`/admin/branches/${c.id}`}
+                        className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-surface-hover"
+                      >
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-100 text-primary-800">
+                          <BranchesIcon aria-hidden className="size-4" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-foreground">
+                            {c.name}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {c.circles === 1
+                              ? "1 circle"
+                              : `${c.circles} circles`}
+                          </span>
+                        </span>
+                        {c.pending > 0 && (
+                          <Badge variant="accent" size="sm">
+                            {c.pending} waiting
+                          </Badge>
+                        )}
+                        <ChevronRightIcon
+                          aria-hidden
+                          className="size-5 text-muted-foreground"
+                        />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                None. Add one for a smaller area, like a suburb inside a city.
+              </p>
+            )}
+          </section>
 
-      <section>
-        <SectionHeading
-          action={
-            <NewBranchButton
-              parentId={branch.id}
-              parentName={branch.name}
-              label="Add"
-            />
-          }
-        >
-          Inside {branch.name}
-        </SectionHeading>
-        {subBranches.length > 0 ? (
-          <Card className="overflow-hidden">
-            <ul className="flex flex-col divide-y divide-border">
-              {subBranches.map((c) => (
-                <li key={c.id}>
-                  <Link
-                    href={`/admin/branches/${c.id}`}
-                    className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-surface-hover"
-                  >
-                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-100 text-primary-800">
-                      <BranchesIcon aria-hidden className="size-4" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-foreground">
-                        {c.name}
-                      </span>
-                      <span className="block text-xs text-muted-foreground">
-                        {c.circles === 1 ? "1 circle" : `${c.circles} circles`}
-                      </span>
-                    </span>
-                    {c.pending > 0 && (
-                      <Badge variant="accent" size="sm">
-                        {c.pending} waiting
-                      </Badge>
-                    )}
-                    <ChevronRightIcon
-                      aria-hidden
-                      className="size-5 text-muted-foreground"
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            None. Add one for a smaller area, like a suburb inside a city.
-          </p>
-        )}
-      </section>
-
-      <section>
-        <SectionHeading action={`${joined.length}`}>Circles</SectionHeading>
-        {joined.length > 0 ? (
-          <Card className="overflow-hidden">
-            <ul className="flex flex-col divide-y divide-border">
-              {joined.map((c) => (
-                <li
-                  key={c.groupId}
-                  className="flex items-center gap-3 px-4 py-3"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">
-                      {c.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {c.members === 1 ? "1 member" : `${c.members} members`}
-                    </p>
-                  </div>
-                  {destinations.length > 0 && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setMoving(c)}
+          <section className="order-5 xl:order-none">
+            <SectionHeading action={`${joined.length}`}>Circles</SectionHeading>
+            {joined.length > 0 ? (
+              <Card className="overflow-hidden">
+                <ul className="flex flex-col divide-y divide-border">
+                  {joined.map((c) => (
+                    <li
+                      key={c.groupId}
+                      className="flex items-center gap-3 px-4 py-3"
                     >
-                      Move
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setRemoving(c)}
-                  >
-                    Remove
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            No circles yet. A circle&apos;s admin asks to join from their
-            circle&apos;s Manage screen, and the request appears here.
-          </p>
-        )}
-        {remove.error && (
-          <p role="alert" className="mt-1 text-xs text-danger">
-            {remove.error}
-          </p>
-        )}
-      </section>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-foreground">
+                          {c.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {c.members === 1
+                            ? "1 member"
+                            : `${c.members} members`}
+                        </p>
+                      </div>
+                      {destinations.length > 0 && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setMoving(c)}
+                        >
+                          Move
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setRemoving(c)}
+                      >
+                        Remove
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No circles yet. A circle&apos;s admin asks to join from their
+                circle&apos;s Manage screen, and the request appears here.
+              </p>
+            )}
+            {remove.error && (
+              <p role="alert" className="mt-1 text-xs text-danger">
+                {remove.error}
+              </p>
+            )}
+          </section>
+        </div>
+      </div>
 
       <MoveCircleDialog
         circle={moving}
@@ -315,7 +335,7 @@ export function Stewards({
         </Card>
       )}
       <form
-        className="flex flex-col gap-2 sm:flex-row sm:items-end"
+        className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end"
         onSubmit={(e) => {
           e.preventDefault();
           void appoint.run(
@@ -324,25 +344,30 @@ export function Stewards({
           );
         }}
       >
-        <Field
-          label="Add an admin"
-          htmlFor="steward-email"
-          hint="Their exact email address. There is no directory to search."
-          className="flex-1"
-        >
+        <Field label="Add an admin" htmlFor="steward-email" className="flex-1">
           <Input
             id="steward-email"
             type="email"
             autoComplete="off"
             placeholder="name@example.com"
+            aria-describedby="steward-email-hint"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
         </Field>
+        {/* Phone: field, hint, button. sm+: field and button share a row
+            (aligned to the input, not the hint) and the hint wraps below. */}
+        <p
+          id="steward-email-hint"
+          className="order-2 -mt-1 text-xs text-muted-foreground sm:order-3 sm:mt-0 sm:basis-full"
+        >
+          Their exact email address. There is no directory to search.
+        </p>
         <Button
           type="submit"
           variant="tonal"
           disabled={!email.trim() || appoint.pending}
+          className="order-3 sm:order-2"
         >
           {appoint.pending ? "Adding…" : "Add"}
         </Button>

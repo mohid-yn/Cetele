@@ -178,70 +178,84 @@ export default async function GroupsHomePage() {
         action={noGroups ? undefined : <NewGroupButton />}
       />
 
-      {branches}
-
-      {noGroups ? (
-        // An organiser is in no circle BY ROLE (D27): not a failure to start
-        // one, so this is a quiet offer, not the new-member welcome.
-        <section>
-          <SectionHeading>Your circles</SectionHeading>
-          <Card className="flex flex-col gap-4 p-5">
-            <div className="flex flex-wrap items-center gap-3">
-              <NewGroupButton />
-              <span className="text-xs text-muted-foreground">
-                Start a circle of your own, or join one with an invite.
-              </span>
-            </div>
-            <JoinByCode />
-          </Card>
-        </section>
-      ) : (
-        <>
-          <section>
-            <SectionHeading>My groups ({owned.length})</SectionHeading>
-            {owned.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-                You don&rsquo;t own any groups yet. Create one, or you&rsquo;re
-                a member of the circles below.
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {owned.map((r) => (
-                  <li key={r.groups!.id}>
-                    <GroupCard row={r} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {shared.length > 0 && (
+      {/* Desktop: the branches you run beside your circles, rather than one
+          column stretched across the monitor. A phone keeps the single column,
+          branches first. */}
+      <div
+        className={
+          branches
+            ? "flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 xl:gap-x-14"
+            : "flex flex-col gap-6"
+        }
+      >
+        {branches && <div className="flex flex-col gap-6">{branches}</div>}
+        <div className="flex flex-col gap-6">
+          {noGroups ? (
+            // An organiser is in no circle BY ROLE (D27): not a failure to start
+            // one, so this is a quiet offer, not the new-member welcome.
             <section>
-              <SectionHeading>Shared with me ({shared.length})</SectionHeading>
-              <ul className="flex flex-col gap-2">
-                {shared.map((r) => (
-                  <li key={r.groups!.id}>
-                    <GroupCard row={r} />
-                  </li>
-                ))}
-              </ul>
+              <SectionHeading>Your circles</SectionHeading>
+              <Card className="flex flex-col gap-4 p-5">
+                <div className="flex flex-wrap items-center gap-3">
+                  <NewGroupButton />
+                  <span className="text-xs text-muted-foreground">
+                    Start a circle of your own, or join one with an invite.
+                  </span>
+                </div>
+                <JoinByCode />
+              </Card>
             </section>
-          )}
+          ) : (
+            <>
+              <section>
+                <SectionHeading>My groups ({owned.length})</SectionHeading>
+                {owned.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+                    You don&rsquo;t own any groups yet. Create one, or
+                    you&rsquo;re a member of the circles below.
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {owned.map((r) => (
+                      <li key={r.groups!.id}>
+                        <GroupCard row={r} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
 
-          {memberOf.length > 0 && (
-            <section>
-              <SectionHeading>Member of ({memberOf.length})</SectionHeading>
-              <ul className="flex flex-col gap-2">
-                {memberOf.map((r) => (
-                  <li key={r.groups!.id}>
-                    <GroupCard row={r} />
-                  </li>
-                ))}
-              </ul>
-            </section>
+              {shared.length > 0 && (
+                <section>
+                  <SectionHeading>
+                    Shared with me ({shared.length})
+                  </SectionHeading>
+                  <ul className="flex flex-col gap-2">
+                    {shared.map((r) => (
+                      <li key={r.groups!.id}>
+                        <GroupCard row={r} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {memberOf.length > 0 && (
+                <section>
+                  <SectionHeading>Member of ({memberOf.length})</SectionHeading>
+                  <ul className="flex flex-col gap-2">
+                    {memberOf.map((r) => (
+                      <li key={r.groups!.id}>
+                        <GroupCard row={r} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </>
           )}
-        </>
-      )}
+        </div>
+      </div>
     </div>
   );
 }

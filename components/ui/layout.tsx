@@ -173,17 +173,33 @@ Grid.displayName = "Grid";
  */
 export const Screen = React.forwardRef<
   HTMLDivElement,
-  StackProps & { padded?: boolean }
->(({ className, gap = "2xl", padded = true, ...props }, ref) => (
-  <Stack
-    ref={ref}
-    gap={gap}
-    // Edge padding steps up on desktop: once the column is allowed to fill a
-    // large monitor, 20px leaves the cards sitting almost on the edge. Keep
-    // this in sync with the four screens that hand-roll the same padding
-    // (groups, groups/loading, group/manage, manage/loading).
-    className={cn("flex-1", padded && "px-5 pt-6 pb-8 lg:px-8", className)}
-    {...props}
-  />
-));
+  StackProps & {
+    padded?: boolean;
+    /** `form` caps the column at the form measure on desktop; a phone is
+     *  narrower than the cap, so it changes nothing there. */
+    width?: "page" | "form";
+  }
+>(
+  (
+    { className, gap = "2xl", padded = true, width = "page", ...props },
+    ref,
+  ) => (
+    <Stack
+      ref={ref}
+      gap={gap}
+      // Edge padding steps up on desktop: once the column is allowed to fill a
+      // large monitor, 20px leaves the cards sitting almost on the edge. Keep
+      // this in sync with the four screens that hand-roll the same padding
+      // (groups, groups/loading, group/manage, manage/loading).
+      className={cn(
+        "flex-1",
+        padded && "px-5 pt-6 pb-8 lg:px-8",
+        width === "form" &&
+          "w-full lg:max-w-[calc(var(--container-form)+4rem)]",
+        className,
+      )}
+      {...props}
+    />
+  ),
+);
 Screen.displayName = "Screen";

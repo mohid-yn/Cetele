@@ -447,6 +447,9 @@
      problem). Steps are on the RAW viewport, so the sidebar's 16rem is already
      accounted for by the gap between them. */
   --container-page: 64rem;
+  /* A form's measure. Fields wider than this stop reading as one question
+     each: a 1M target box stretched across a 98rem monitor is a banner. */
+  --container-form: 40rem;
   --z-base: 0;
   --z-dropdown: 10;
   --z-sticky: 20;

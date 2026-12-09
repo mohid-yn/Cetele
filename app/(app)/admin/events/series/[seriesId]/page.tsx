@@ -55,7 +55,7 @@ export default async function EditSeriesPage({
   if (!s || !branch) notFound();
 
   return (
-    <Screen>
+    <Screen width="form">
       <BackLink href={`/admin/branches/${branch.id}`} label={branch.name} />
       <FormHeader
         title={s.title}
