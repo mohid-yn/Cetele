@@ -4,7 +4,7 @@
 -- The first surface anon can reach. Pins: no client can read or write the tables
 -- directly; anon reads a campaign by code and claims with a name, but cannot
 -- START one (only service_role can, for the server action); a guest's tokens
--- are the only thing that lets them touch their claim or their campaign; the
+-- are the only thing that lets them give back their claim or run their campaign; the
 -- creator, and nobody else, runs it; the rate limits hold.
 -- ============================================================================
 
@@ -117,12 +117,14 @@ insert into pg_temp.kv select 'guest', public.claim_juz(pg_temp.v('k1')::uuid, 1
 
 select isnt(pg_temp.v('guest')::jsonb ->> 'token', null, 'a guest gets a token');
 
-select throws_ok(
+-- Since 0050 (D93) anyone with the link marks any juz read or unread; the
+-- token no longer matters here. Its own suite is 032.
+select lives_ok(
   format($$ select public.set_juz_read(%L, true, 'wrong') $$, pg_temp.v('guest')::jsonb ->> 'claim_id'),
-  'claim not found', 'a wrong token cannot mark it read');
-select throws_ok(
-  format($$ select public.set_juz_read(%L, true) $$, pg_temp.v('guest')::jsonb ->> 'claim_id'),
-  'claim not found', 'no token cannot mark it read');
+  'a wrong token still marks it read (D93)');
+select lives_ok(
+  format($$ select public.set_juz_read(%L, false) $$, pg_temp.v('guest')::jsonb ->> 'claim_id'),
+  'and no token marks it unread');
 select lives_ok(
   format($$ select public.set_juz_read(%L, true, %L) $$,
     pg_temp.v('guest')::jsonb ->> 'claim_id', pg_temp.v('guest')::jsonb ->> 'token'),

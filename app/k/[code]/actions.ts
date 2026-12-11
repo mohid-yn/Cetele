@@ -55,6 +55,34 @@ export async function claimJuz(
   };
 }
 
+/**
+ * Give an open juz to someone else by name (D93). The token that comes back
+ * lets this browser take it back; it never makes the juz "yours".
+ */
+export async function allocateJuz(
+  code: string,
+  khatmId: string,
+  juz: number,
+  name: string,
+): Promise<Result & { claimId: string | null; token: string | null }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("allocate_juz", {
+    p_khatm: khatmId,
+    p_juz: juz,
+    p_name: name,
+  });
+  await signOutIfStaleSession(error);
+  const snapshot = await snapshotFor(supabase, code);
+  const res = (data ?? {}) as { claim_id?: string; token?: string | null };
+  return {
+    error: error?.message ?? null,
+    snapshot,
+    claimId: res.claim_id ?? null,
+    token: res.token ?? null,
+  };
+}
+
+/** Anyone with the link may mark any juz read or unread (D93). */
 export async function setJuzRead(
   code: string,
   claimId: string,

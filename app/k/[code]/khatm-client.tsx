@@ -20,7 +20,9 @@ import {
   PlusIcon,
 } from "@/components/app/icons";
 import { InlineAlert } from "@/components/app/inline-alert";
+import { Segmented } from "@/components/app/segmented";
 import {
+  ALLOCATED_KEY,
   KHATM_EYEBROW,
   GUEST_NAME_KEY,
   JUZ_PER_KHATM,
@@ -45,6 +47,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
   addKhatm,
+  allocateJuz,
   claimJuz,
   deleteCampaign,
   releaseJuz,
@@ -68,6 +71,10 @@ export function KhatmClient({
 }) {
   const [snapshot, setSnapshot] = React.useState(initial);
   const [tokens, setTokens] = React.useState<Record<string, string>>({});
+  // Juz this browser gave to someone else (D93): only for taking them back.
+  const [allocTokens, setAllocTokens] = React.useState<Record<string, string>>(
+    {},
+  );
   const [selected, setSelected] = React.useState<Selected | null>(null);
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -87,16 +94,31 @@ export function KhatmClient({
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only storage, read once after hydration
     setTokens(live);
+    const storedAlloc = readTokens(campaign.id, undefined, ALLOCATED_KEY);
+    const liveAlloc = pruneTokens(storedAlloc, initial);
+    if (Object.keys(liveAlloc).length !== Object.keys(storedAlloc).length) {
+      writeTokens(campaign.id, liveAlloc, undefined, ALLOCATED_KEY);
+    }
+    setAllocTokens(liveAlloc);
     setOwnerToken(readOwnerToken(code));
   }, [campaign.id, code, initial]);
 
   const apply = React.useCallback(
-    (next: KhatmSnapshot | null, extraTokens?: Record<string, string>) => {
+    (
+      next: KhatmSnapshot | null,
+      extraTokens?: Record<string, string>,
+      extraAlloc?: Record<string, string>,
+    ) => {
       if (!next) return;
       setSnapshot(next);
       setTokens((prev) => {
         const merged = pruneTokens({ ...prev, ...extraTokens }, next);
         writeTokens(next.campaign.id, merged);
+        return merged;
+      });
+      setAllocTokens((prev) => {
+        const merged = pruneTokens({ ...prev, ...extraAlloc }, next);
+        writeTokens(next.campaign.id, merged, undefined, ALLOCATED_KEY);
         return merged;
       });
     },
@@ -107,12 +129,19 @@ export function KhatmClient({
   const act = async (
     fn: () => Promise<{ error: string | null; snapshot: KhatmSnapshot | null }>,
     extra?: (res: Awaited<ReturnType<typeof fn>>) => Record<string, string>,
+    extraAlloc?: (
+      res: Awaited<ReturnType<typeof fn>>,
+    ) => Record<string, string>,
   ) => {
     setPending(true);
     setError(null);
     try {
       const res = await fn();
-      apply(res.snapshot, res.error ? undefined : extra?.(res));
+      apply(
+        res.snapshot,
+        res.error ? undefined : extra?.(res),
+        res.error ? undefined : extraAlloc?.(res),
+      );
       if (res.error) {
         setError(res.error);
         return false;
@@ -338,6 +367,7 @@ export function KhatmClient({
         selected={selected}
         snapshot={snapshot}
         tokens={tokens}
+        allocTokens={allocTokens}
         isOwner={isOwner}
         pending={pending}
         error={error}
@@ -360,6 +390,21 @@ export function KhatmClient({
             setSelected(null);
           }
         }}
+        onAllocate={async (name) => {
+          if (!selected) return;
+          const ok = await act(
+            () => allocateJuz(code, selected.khatm.id, selected.juz, name),
+            undefined,
+            (res) => {
+              const r = res as Awaited<ReturnType<typeof allocateJuz>>;
+              return r.claimId && r.token ? { [r.claimId]: r.token } : {};
+            },
+          );
+          if (ok) {
+            rememberOnDevice(code);
+            setSelected(null);
+          }
+        }}
         onRead={async (claim) => {
           const ok = await act(() =>
             setJuzRead(code, claim.id, !claim.read, tokens[claim.id] ?? null),
@@ -368,7 +413,12 @@ export function KhatmClient({
         }}
         onRelease={async (claim) => {
           const ok = await act(() =>
-            releaseJuz(code, claim.id, tokens[claim.id] ?? null, ownerToken),
+            releaseJuz(
+              code,
+              claim.id,
+              tokens[claim.id] ?? allocTokens[claim.id] ?? null,
+              ownerToken,
+            ),
           );
           if (ok) setSelected(null);
         }}
@@ -544,27 +594,41 @@ function JuzDialog({
   selected,
   snapshot,
   tokens,
+  allocTokens,
   isOwner,
   pending,
   error,
   onClose,
   onClaim,
+  onAllocate,
   onRead,
   onRelease,
 }: {
   selected: Selected | null;
   snapshot: KhatmSnapshot;
   tokens: Record<string, string>;
+  allocTokens: Record<string, string>;
   isOwner: boolean;
   pending: boolean;
   error: string | null;
   onClose: () => void;
   onClaim: (guestName: string | null) => void;
+  onAllocate: (name: string) => void;
   onRead: (claim: KhatmClaim) => void;
   onRelease: (claim: KhatmClaim) => void;
 }) {
   const [name, setName] = React.useState("");
+  const [forWho, setForWho] = React.useState<"me" | "other">("me");
+  const [theirName, setTheirName] = React.useState("");
   const [confirmFree, setConfirmFree] = React.useState(false);
+
+  // Each juz opens on "Me" with an empty name: whoever you gave the last one
+  // to is not a sensible guess for this one.
+  React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset per opened juz
+    setForWho("me");
+    setTheirName("");
+  }, [selected]);
 
   React.useEffect(() => {
     if (!selected || snapshot.signed_in) return;
@@ -591,6 +655,7 @@ function JuzDialog({
 
   const submitClaim = (e: React.FormEvent) => {
     e.preventDefault();
+    if (forWho === "other") return onAllocate(theirName.trim());
     if (snapshot.signed_in) return onClaim(null);
     const trimmed = name.trim();
     try {
@@ -614,35 +679,67 @@ function JuzDialog({
         description={
           snapshot.campaign.closed
             ? "This khatm is closed."
-            : "Claim it and the others will see it's taken. Mark it read when you finish."
+            : "Take it yourself or give it to someone who'll read it. Anyone with the link can mark it read once it's finished."
         }
       >
         {!snapshot.campaign.closed && (
           <form onSubmit={submitClaim} className="flex flex-col gap-4">
-            {!snapshot.signed_in && (
+            <Segmented<"me" | "other">
+              label="Who will read it"
+              value={forWho}
+              onChange={setForWho}
+              options={[
+                { value: "me", label: "Me" },
+                { value: "other", label: "Someone else" },
+              ]}
+            />
+            {forWho === "other" ? (
               <Field
-                label="Your name"
-                htmlFor="guest-name"
-                hint="Shown next to the juz so the others know who's reading it."
+                label="Their name"
+                htmlFor="their-name"
+                hint="Shown next to the juz. It isn't linked to anyone's account."
               >
                 <Input
-                  id="guest-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  id="their-name"
+                  value={theirName}
+                  onChange={(e) => setTheirName(e.target.value)}
                   maxLength={40}
-                  autoComplete="name"
+                  autoComplete="off"
                   required
                 />
               </Field>
+            ) : (
+              !snapshot.signed_in && (
+                <Field
+                  label="Your name"
+                  htmlFor="guest-name"
+                  hint="Shown next to the juz so the others know who's reading it."
+                >
+                  <Input
+                    id="guest-name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    maxLength={40}
+                    autoComplete="name"
+                    required
+                  />
+                </Field>
+              )
             )}
             {error && <InlineAlert>{error}</InlineAlert>}
             <Button
               type="submit"
               variant="accent"
               loading={pending}
-              disabled={!snapshot.signed_in && name.trim().length === 0}
+              disabled={
+                forWho === "other"
+                  ? theirName.trim().length === 0
+                  : !snapshot.signed_in && name.trim().length === 0
+              }
             >
-              I&rsquo;ll read juz {selected.juz}
+              {forWho === "other"
+                ? `Give them juz ${selected.juz}`
+                : `I’ll read juz ${selected.juz}`}
             </Button>
           </form>
         )}
@@ -685,23 +782,49 @@ function JuzDialog({
     );
   }
 
+  // Given away from this browser: it can take it back without a confirm, as
+  // a claimer gives back their own. The creator frees anyone's, with one.
+  const gaveIt = allocTokens[claim.id] !== undefined;
+  const who = claim.name ?? "someone";
+
   return (
     <>
       <Dialog
         open
         onClose={onClose}
         title={title}
-        description={`${claim.read ? "Read" : "Being read"} by ${claim.name ?? "someone"}.`}
+        description={
+          claim.read
+            ? `Read by ${who}.`
+            : `Being read by ${who}${gaveIt ? ", given by you" : ""}. If they've finished, you can mark it read for them.`
+        }
         footer={
-          isOwner ? (
+          <>
+            {gaveIt ? (
+              <Button
+                variant="ghost"
+                disabled={pending}
+                onClick={() => onRelease(claim)}
+              >
+                Take it back
+              </Button>
+            ) : isOwner ? (
+              <Button
+                variant="outline"
+                disabled={pending}
+                onClick={() => setConfirmFree(true)}
+              >
+                Free this juz
+              </Button>
+            ) : null}
             <Button
-              variant="outline"
-              disabled={pending}
-              onClick={() => setConfirmFree(true)}
+              variant={claim.read ? "tonal" : "accent"}
+              loading={pending}
+              onClick={() => onRead(claim)}
             >
-              Free this juz
+              {claim.read ? "Mark unread" : "Mark read"}
             </Button>
-          ) : undefined
+          </>
         }
       >
         {error && <InlineAlert>{error}</InlineAlert>}

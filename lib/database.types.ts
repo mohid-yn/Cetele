@@ -1795,6 +1795,10 @@ export type Database = {
         Args: { p_count: number; p_goal: string };
         Returns: Json;
       };
+      allocate_juz: {
+        Args: { p_juz: number; p_khatm: string; p_name: string };
+        Returns: Json;
+      };
       branch_goal: { Args: { p_code: string }; Returns: Json };
       place_circle: {
         Args: { p_branch: string; p_group: string };

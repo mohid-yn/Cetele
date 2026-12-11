@@ -10,11 +10,14 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  label = "Section",
   className,
 }: {
   options: { value: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
+  /** What the control chooses, for screen readers. */
+  label?: string;
   className?: string;
 }) {
   // Unique per instance, so two Segmenteds on a page don't share (and fight
@@ -24,7 +27,7 @@ export function Segmented<T extends string>({
   return (
     <div
       role="tablist"
-      aria-label="Section"
+      aria-label={label}
       className={cn("flex gap-1 rounded-xl bg-muted p-1", className)}
     >
       {options.map((o) => {

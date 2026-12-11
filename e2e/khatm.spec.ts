@@ -186,6 +186,58 @@ test("the creator frees a juz and finds the khatm in their tab", async ({
   await expect(card).toContainText("0 of 90 read");
 });
 
+test("anyone gives a juz to someone else and anyone marks it read (D93)", async ({
+  browser,
+}) => {
+  // The allocator: no account, a fresh browser.
+  const giver = await browser.newContext();
+  const page = await giver.newPage();
+  await page.goto(link);
+  const khatm1 = khatmSection(page, 1);
+  await khatm1.getByRole("button", { name: "Juz 9, open" }).click();
+  await page.getByRole("tab", { name: "Someone else" }).click();
+  await page.fill("#their-name", "Aunty Fatima");
+  await page.getByRole("button", { name: "Give them juz 9" }).click();
+  // Held by the name typed, and NOT the allocator's own juz.
+  await expect(
+    khatm1.getByRole("button", { name: "Juz 9, held by Aunty Fatima" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your juz" })).toHaveCount(0);
+
+  // Someone else entirely marks it read for her.
+  const marker = await browser.newContext();
+  const markerPage = await marker.newPage();
+  await markerPage.goto(link);
+  await khatmSection(markerPage, 1)
+    .getByRole("button", { name: "Juz 9, held by Aunty Fatima" })
+    .click();
+  await markerPage.getByRole("button", { name: "Mark read" }).click();
+  await expect(
+    khatmSection(markerPage, 1).getByRole("button", {
+      name: "Juz 9, held by Aunty Fatima, read",
+    }),
+  ).toBeVisible();
+  // The marker did not give it, so they cannot take it back.
+  await khatmSection(markerPage, 1)
+    .getByRole("button", { name: "Juz 9, held by Aunty Fatima, read" })
+    .click();
+  await expect(
+    markerPage.getByRole("button", { name: "Take it back" }),
+  ).toHaveCount(0);
+  await marker.close();
+
+  // The allocator's browser can.
+  await page.reload();
+  await khatmSection(page, 1)
+    .getByRole("button", { name: "Juz 9, held by Aunty Fatima, read" })
+    .click();
+  await page.getByRole("button", { name: "Take it back" }).click();
+  await expect(
+    khatmSection(page, 1).getByRole("button", { name: "Juz 9, open" }),
+  ).toBeVisible();
+  await giver.close();
+});
+
 test("a guest starts a khatm with no account and runs it from that browser", async ({
   browser,
 }) => {

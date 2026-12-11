@@ -218,6 +218,7 @@ for t in [
     ("Anyone can start one", "members from the Khatms tab, people with no account from the public /khatm page with a nickname. A campaign has a title, an optional dedication or dua and an optional target date, and holds one or more khatms (1–30 at the start, up to 100 as people join)."),
     ("The link opens without an account", "at /k/<code>, outside the app shell. Anyone picks an open juz and claims it with a name. A member claims under their own name."),
     ("Each person marks their juz read", "the page shows who holds what, how many are read, and each khatm completing."),
+    ("For other people (D93)", "anyone with the link can give an open juz to a typed name (no account needed), and mark any juz read or unread. Whoever gave a juz can take it back from that browser."),
     ("The creator runs it", "add or remove an unclaimed khatm, free a juz someone can't read, close claims, delete. A guest creator can do this only from the browser they started it on."),
     ("Finding it again", "a member's khatms are in the Khatms tab; a guest's are listed 'on this device' at /khatm."),
     ("Claims never expire", "the target date is shown, not enforced."),

@@ -134,6 +134,12 @@ export function formatDeadline(iso: string, today = new Date()): string {
 
 export const TOKENS_KEY = "cetele.khatm.tokens";
 export const GUEST_NAME_KEY = "cetele.khatm.name";
+/**
+ * Tokens for juz this browser ALLOCATED to someone else (D93): same shape as
+ * TOKENS_KEY, kept apart so an allocation never reads as "yours". They only
+ * let this browser take the allocation back.
+ */
+export const ALLOCATED_KEY = "cetele.khatm.allocated";
 
 type StorageLike = Pick<Storage, "getItem" | "setItem">;
 /** campaign id -> claim id -> token. Namespaced by campaign so tidying one
@@ -148,9 +154,9 @@ export function browserStorage(): StorageLike | null {
   }
 }
 
-function readBook(store: StorageLike | null): TokenBook {
+function readBook(store: StorageLike | null, key = TOKENS_KEY): TokenBook {
   try {
-    const raw = store?.getItem(TOKENS_KEY);
+    const raw = store?.getItem(key);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) return {};
@@ -177,20 +183,22 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 export function readTokens(
   campaignId: string,
   store: StorageLike | null = browserStorage(),
+  key = TOKENS_KEY,
 ): Record<string, string> {
-  return readBook(store)[campaignId] ?? {};
+  return readBook(store, key)[campaignId] ?? {};
 }
 
 export function writeTokens(
   campaignId: string,
   tokens: Record<string, string>,
   store: StorageLike | null = browserStorage(),
+  key = TOKENS_KEY,
 ): void {
   try {
-    const book = readBook(store);
+    const book = readBook(store, key);
     if (Object.keys(tokens).length === 0) delete book[campaignId];
     else book[campaignId] = tokens;
-    store?.setItem(TOKENS_KEY, JSON.stringify(book));
+    store?.setItem(key, JSON.stringify(book));
   } catch {
     // Not remembered on this browser. The claim still stands on the page.
   }

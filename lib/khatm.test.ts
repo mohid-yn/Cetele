@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  ALLOCATED_KEY,
   campaignTally,
   completedKhatms,
   formatDeadline,
@@ -136,6 +137,13 @@ describe("guest tokens", () => {
     writeTokens("two", { b: "2" }, store);
     assert.deepEqual(readTokens("one", store), { a: "1" });
     assert.deepEqual(readTokens("two", store), { b: "2" });
+  });
+  it("keeps allocation tokens apart from a person's own (D93)", () => {
+    const store = memoryStore();
+    writeTokens("one", { mine: "1" }, store);
+    writeTokens("one", { theirs: "2" }, store, ALLOCATED_KEY);
+    assert.deepEqual(readTokens("one", store), { mine: "1" });
+    assert.deepEqual(readTokens("one", store, ALLOCATED_KEY), { theirs: "2" });
   });
   it("drops a campaign when it has no tokens left", () => {
     const store = memoryStore();
