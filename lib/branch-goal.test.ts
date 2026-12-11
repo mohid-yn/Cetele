@@ -5,6 +5,8 @@ import {
   formatCompact,
   formatCount,
   goalPercent,
+  GOAL_ADD_MAX,
+  parseAddAmount,
   parseGoal,
 } from "./branch-goal.ts";
 
@@ -71,5 +73,21 @@ describe("parseGoal", () => {
   it("is null for an unknown code", () => {
     assert.equal(parseGoal(null), null);
     assert.equal(parseGoal({}), null);
+  });
+});
+
+describe("parseAddAmount", () => {
+  it("reads whole numbers the way people type them", () => {
+    assert.equal(parseAddAmount("33"), 33);
+    assert.equal(parseAddAmount(" 1,000 "), 1000);
+    assert.equal(parseAddAmount("2 500"), 2500);
+  });
+  it("refuses nothing, zero, fractions, negatives and words", () => {
+    for (const t of ["", "0", "2.5", "-3", "abc", "1e3"])
+      assert.equal(parseAddAmount(t), null, t);
+  });
+  it("caps one entry, so a slipped zero can't flood the shared total", () => {
+    assert.equal(parseAddAmount(String(GOAL_ADD_MAX)), GOAL_ADD_MAX);
+    assert.equal(parseAddAmount(String(GOAL_ADD_MAX + 1)), null);
   });
 });

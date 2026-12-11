@@ -9,6 +9,7 @@ import {
   Button,
   Card,
   ConfirmDialog,
+  Input,
   ProgressBar,
 } from "@/components/ui";
 import { CheckIcon, LinkIcon } from "@/components/app/icons";
@@ -17,7 +18,10 @@ import { hapticCelebrate, hapticTick } from "@/lib/haptics";
 import {
   batches,
   formatCount,
+  GOAL_ADD_MAX,
+  GOAL_ADD_PRESETS,
   goalPercent,
+  parseAddAmount,
   type GoalSnapshot,
 } from "@/lib/branch-goal";
 import { formatDeadline } from "@/lib/khatm";
@@ -29,7 +33,9 @@ const FLUSH_MS = 600;
 /**
  * The goal's counter (D91). Taps are counted on the screen at once and sent in
  * batches (at most 1000 a call, 0049), the way the count screen batches dhikr.
- * Leaving the page sends whatever is waiting.
+ * Leaving the page sends whatever is waiting. A set amount (a preset or a
+ * typed number) joins the same queue and goes at once: it is one deliberate
+ * act, so there is nothing to wait for.
  */
 export function GoalClient({ initial }: { initial: GoalSnapshot }) {
   const router = useRouter();
@@ -96,14 +102,40 @@ export function GoalClient({ initial }: { initial: GoalSnapshot }) {
     };
   }, [flush]);
 
-  const tap = () => {
-    if (goal.closed || !goal.signedIn) return;
+  const [amount, setAmount] = React.useState("");
+  const [amountError, setAmountError] = React.useState<string | null>(null);
+  const [lastAdded, setLastAdded] = React.useState<number | null>(null);
+  const add = (n: number, now = false) => {
+    if (goal.closed || !goal.signedIn || n < 1) return;
     hapticTick();
     setError(null);
-    pendingRef.current += 1;
+    pendingRef.current += n;
     setPending(pendingRef.current);
     if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => void flush(), FLUSH_MS);
+    if (now) void flush();
+    else timer.current = window.setTimeout(() => void flush(), FLUSH_MS);
+  };
+  const tap = () => {
+    setLastAdded(null);
+    add(1);
+  };
+
+  const addSet = (n: number) => {
+    add(n, true);
+    setLastAdded(n);
+  };
+  const submitAmount = (e: React.FormEvent) => {
+    e.preventDefault();
+    const n = parseAddAmount(amount);
+    if (n === null) {
+      setAmountError(
+        `Enter a whole number from 1 to ${formatCount(GOAL_ADD_MAX)}.`,
+      );
+      return;
+    }
+    setAmountError(null);
+    setAmount("");
+    addSet(n);
   };
 
   const total = goal.total + pending;
@@ -239,8 +271,67 @@ export function GoalClient({ initial }: { initial: GoalSnapshot }) {
                 className="text-xs text-muted-foreground lg:text-sm"
                 aria-live="polite"
               >
-                {pending > 0 ? "Saving…" : "Saved"}
+                {pending > 0
+                  ? "Saving…"
+                  : lastAdded
+                    ? `Added ${formatCount(lastAdded)} · saved`
+                    : "Saved"}
               </p>
+
+              <div className="flex w-full max-w-xs flex-col gap-2 lg:max-w-sm">
+                <div
+                  role="group"
+                  aria-label="Add a set amount"
+                  className="grid grid-cols-3 gap-2"
+                >
+                  {GOAL_ADD_PRESETS.map((n) => (
+                    <Button
+                      key={n}
+                      type="button"
+                      variant="outline"
+                      onClick={() => addSet(n)}
+                      aria-label={`Add ${formatCount(n)}`}
+                      className="tabular-nums"
+                    >
+                      +{formatCount(n)}
+                    </Button>
+                  ))}
+                </div>
+                <form onSubmit={submitAmount} className="flex gap-2" noValidate>
+                  <label htmlFor="goal-amount" className="sr-only">
+                    Amount to add
+                  </label>
+                  <Input
+                    id="goal-amount"
+                    inputMode="numeric"
+                    enterKeyHint="done"
+                    autoComplete="off"
+                    placeholder="Other amount"
+                    value={amount}
+                    onChange={(e) => {
+                      setAmount(e.target.value);
+                      if (amountError) setAmountError(null);
+                    }}
+                    aria-invalid={amountError ? true : undefined}
+                    aria-describedby={
+                      amountError ? "goal-amount-error" : undefined
+                    }
+                    className="tabular-nums"
+                  />
+                  <Button type="submit" variant="tonal" className="shrink-0">
+                    Add
+                  </Button>
+                </form>
+                {amountError && (
+                  <p
+                    id="goal-amount-error"
+                    role="alert"
+                    className="text-xs text-danger"
+                  >
+                    {amountError}
+                  </p>
+                )}
+              </div>
             </section>
           ) : (
             <Card className="flex flex-col items-center gap-3 p-5 text-center">

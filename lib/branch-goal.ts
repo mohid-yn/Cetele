@@ -82,3 +82,24 @@ export function batches(pending: number): number[] {
   }
   return out;
 }
+
+/** One-tap amounts under the goal's counter: a tasbih round, a hundred, a thousand. */
+export const GOAL_ADD_PRESETS = [33, 100, 1_000] as const;
+
+/**
+ * The most one typed amount may add. Not a server rule (that is 1000 a call,
+ * and `batches` splits past it): a guard against a slipped extra zero landing
+ * in a shared total that nobody can take back out.
+ */
+export const GOAL_ADD_MAX = 10_000;
+
+/**
+ * A typed amount, read the way a person writes it ("1,000", " 250 "). Null for
+ * anything that is not a whole number from 1 to `GOAL_ADD_MAX`.
+ */
+export function parseAddAmount(text: string): number | null {
+  const t = text.trim().replace(/[,\s_]/g, "");
+  if (!/^\d+$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 1 && n <= GOAL_ADD_MAX ? n : null;
+}
