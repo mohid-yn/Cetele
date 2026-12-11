@@ -19,19 +19,19 @@ A mobile-first group dhikr tracker, shipped as an installable PWA. Spec: [`docs/
 
 ## 2. Where it's at
 
-### Current state (checked 2026-11-28)
+### Current state (checked 2026-12-11)
 
-| Item         | State                                                                                                                                                                                              |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Production   | [cetele-sable.vercel.app](https://cetele-sable.vercel.app), `main` level with `staging`: shared khatms (D89): Today card, no tab, laptop layout, who's reading + give back (`059b487`), 2026-11-28 |
-| Staging      | `cetele-git-staging-university-services.vercel.app`. Ahead of `main`: D93 khatm allocate + mark for others (`db65e04`), 2026-12-11                                                                 |
-| Migrations   | **50 on prod.** 0050 (khatm allocate + mark for others, D93) pushed 2026-12-11 by the agent with the owner's approval; `35thxwak` checked identical before/after                                   |
-| Git          | Only `main` and `staging`. `feat/logo-last-bead` merged and deleted 2026-11-07                                                                                                                     |
-| CI           | Green on both `main` and `staging`                                                                                                                                                                 |
-| Tests        | On `main`: unit 228 · pgTAP 1034 across 29 suites · e2e 91 across 22 specs. Green locally and in CI                                                                                                |
-| Local stack  | Runs on omenserver: Docker data on the HDD, Supabase started as in CI. Every suite green 2026-11-06                                                                                                |
-| Linear       | **Out of date.** CET-1…31 Done except CET-10 (deferred). Nothing since 2026-07-25 has an issue                                                                                                     |
-| Prod numbers | 64 users, all Google sign-in · 11 reminders across 9 members · 2 circles on a roadmap                                                                                                              |
+| Item         | State                                                                                                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Production   | [cetele-sable.vercel.app](https://cetele-sable.vercel.app), `main` level with `staging` (`b4e2853`): D93 khatm allocate + mark for others promoted 2026-12-11 with the owner's approval; `/k/35thxwak` 200 after deploy |
+| Staging      | `cetele-git-staging-university-services.vercel.app`. Level with `main`                                                                                                                                                  |
+| Migrations   | **50 on prod.** 0050 (khatm allocate + mark for others, D93) pushed 2026-12-11 by the agent with the owner's approval; `35thxwak` checked identical before/after                                                        |
+| Git          | Only `main` and `staging`. `feat/logo-last-bead` merged and deleted 2026-11-07                                                                                                                                          |
+| CI           | Green on both `main` and `staging`                                                                                                                                                                                      |
+| Tests        | On `main`: unit 228 · pgTAP 1034 across 29 suites · e2e 91 across 22 specs. Green locally and in CI                                                                                                                     |
+| Local stack  | Runs on omenserver: Docker data on the HDD, Supabase started as in CI. Every suite green 2026-11-06                                                                                                                     |
+| Linear       | **Out of date.** CET-1…31 Done except CET-10 (deferred). Nothing since 2026-07-25 has an issue                                                                                                                          |
+| Prod numbers | 64 users, all Google sign-in · 11 reminders across 9 members · 2 circles on a roadmap                                                                                                                                   |
 
 Everything through D89 is on production. The 2026-08-15 relative-redirect change to `/auth/callback`, long listed as unverified, is confirmed working: 10 accounts have Google sign-ins recorded after it.
 
@@ -93,10 +93,10 @@ Three releases that night, all at the owner's request without a staging soak, ea
 
 The organiser MCP server (D73). Organisers connect Claude and build draft programmes; a person reviews and publishes in the app. Migration 0039 ends a connection after seven days. Runbook, blocks and remaining risks: [`docs/MCP_PLAN.md`](../docs/MCP_PLAN.md).
 
-| Production setting       | Value                                                                                   |
-| ------------------------ | --------------------------------------------------------------------------------------- |
-| Vercel (Production only) | `MCP_ENABLED`, `MCP_WRITES_ENABLED`, `MCP_ALLOWED_CLIENT_IDS`                           |
-| Supabase                 | OAuth server on, path `/oauth/consent`, dynamic registration off, one client (`Claude`) |
+| Production               | [cetele-sable.vercel.app](https://cetele-sable.vercel.app), `main` level with `staging` (`b4e2853`): D93 khatm allocate + mark for others promoted 2026-12-11 with the owner's approval; `/k/35thxwak` 200 after deploy |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vercel (Production only) | `MCP_ENABLED`, `MCP_WRITES_ENABLED`, `MCP_ALLOWED_CLIENT_IDS`                                                                                                                                                           |
+| Supabase                 | OAuth server on, path `/oauth/consent`, dynamic registration off, one client (`Claude`)                                                                                                                                 |
 
 To turn it off, set `MCP_ENABLED` to anything else and redeploy.
 
