@@ -24,7 +24,7 @@ A mobile-first group dhikr tracker, shipped as an installable PWA. Spec: [`docs/
 | Item         | State                                                                                                                                                                                              |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Production   | [cetele-sable.vercel.app](https://cetele-sable.vercel.app), `main` level with `staging`: shared khatms (D89): Today card, no tab, laptop layout, who's reading + give back (`059b487`), 2026-11-28 |
-| Staging      | `cetele-git-staging-university-services.vercel.app`. Ahead of `main`: set amounts on a goal (+33/+100/+1,000 or typed, ≤10,000), `848adf0`, 2026-12-11                                             |
+| Staging      | `cetele-git-staging-university-services.vercel.app`. Level with `main`                                                                                                                             |
 | Migrations   | **48 on prod.** 0048 (khatms) pushed 2026-11-28 by the agent with the owner's approval                                                                                                             |
 | Git          | Only `main` and `staging`. `feat/logo-last-bead` merged and deleted 2026-11-07                                                                                                                     |
 | CI           | Green on both `main` and `staging`                                                                                                                                                                 |
@@ -35,7 +35,11 @@ A mobile-first group dhikr tracker, shipped as an installable PWA. Spec: [`docs/
 
 Everything through D89 is on production. The 2026-08-15 relative-redirect change to `/auth/callback`, long listed as unverified, is confirmed working: 10 accounts have Google sign-ins recorded after it.
 
-### Last release (2026-11-28): shared khatms, D89
+### Last release (2026-12-11): set amounts on a goal (`848adf0`)
+
+Goal page gets +33/+100/+1,000 and a typed amount (≤10,000, `GOAL_ADD_MAX`). Client only, no migration. Promoted at the owner's request with CI green, **not yet opened signed in or on a phone.**
+
+### Previous release (2026-11-28): shared khatms, D89
 
 At the owner's request ("push to main") with **no staging soak**. CI green (verify + stack-tests) on the rebased branch, migration 0048 pushed first, then `staging`, then `main`. Checked locally against a full stack (pgTAP 1105, khatm e2e 5/5, routing/core-loop/events green on a prod build). **Not yet opened on production or a phone.**
 
